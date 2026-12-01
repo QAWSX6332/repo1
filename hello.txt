@@ -108,7 +108,7 @@ public class SalesNaviCoopServiceImplTest {
         form.getQu().setSoukyakuschdate(LocalDateTime.of(2026, 12, 10, 10, 30, 0));
 
         // Mock 戻り値
-        String responseBody = createSuccessResponse("REQ001");
+        String responseBody = createSuccessResponse("REQ001", false);
 
         // Mock化
         mockApi("200", responseBody);
@@ -128,7 +128,7 @@ public class SalesNaviCoopServiceImplTest {
         expected.put("event_startDateTime", "2026-12-10 10:30:00");
 
         assertRequest(expected, captureRequest());
-        assertSuccessResult(result, "REQ001", responseBody);
+        assertSuccessResult(result, "REQ001", responseBody, null);
     }
 
     /**
@@ -146,7 +146,7 @@ public class SalesNaviCoopServiceImplTest {
         form.getQu().setSoukyakuschdate(null);
 
         // Mock 戻り値
-        String responseBody = createSuccessResponse("REQ002");
+        String responseBody = createSuccessResponse("REQ002", true);
 
         // Mock化
         mockApi("200", responseBody);
@@ -166,7 +166,7 @@ public class SalesNaviCoopServiceImplTest {
         expected.put("event_startDateTime", "");
 
         assertRequest(expected, captureRequest());
-        assertSuccessResult(result, "REQ002", responseBody);
+        assertSuccessResult(result, "REQ002", responseBody, "CP001");
     }
 
     /**
@@ -183,7 +183,7 @@ public class SalesNaviCoopServiceImplTest {
         WiEccForm form = createWiStoreForm();
 
         // Mock 戻り値
-        String responseBody = createSuccessResponse("REQ003");
+        String responseBody = createSuccessResponse("REQ003", true);
 
         // Mock化
         mockApi("200", responseBody);
@@ -199,11 +199,11 @@ public class SalesNaviCoopServiceImplTest {
         //////////////////////////////////////////////////
 
         assertRequest(createWiStoreExpected(), captureRequest());
-        assertSuccessResult(result, "REQ003", responseBody);
+        assertSuccessResult(result, "REQ003", responseBody, "CP001");
     }
 
     /**
-     * 異常系：ステータス400、2項目のバリデーションエラー
+     * 異常系：ステータス400、販社コード未設定のバリデーションエラー
      * {@link SalesNaviCoopServiceImpl#sendWiECCData(WiEccForm)}
      */
     @Test
@@ -216,22 +216,24 @@ public class SalesNaviCoopServiceImplTest {
         WiEccForm form = createRoadsideStoreForm();
         form.getQu().setSoukyakuschdate(LocalDateTime.of(2026, 12, 10, 10, 30, 0));
 
-        // Mock 戻り値（400系は配列形式）
+        form.getQu().setHansyacd("");
+
+        // Mock 戻り値（400はオブジェクト形式）
         StringBuilder mockResponse = new StringBuilder();
-        mockResponse.append("[{");
-        mockResponse.append("  \"errorCode\": \"VALIDATION_ERROR\",");
-        mockResponse.append("  \"message\": \"入力内容に誤りがあります\",");
-        mockResponse.append("  \"reqId\": \"REQ004\",");
+        mockResponse.append("{");
+        mockResponse.append("  \"errorCode\": \"INSERT_FAILURE\",");
+        mockResponse.append("  \"message\": \"インサートに失敗したレコードがあります。\",");
+        mockResponse.append("  \"successList\": [],");
         mockResponse.append("  \"errorList\": [{");
-        mockResponse.append("    \"linkId\": \"SCQ0000000001\",");
-        mockResponse.append("    \"errorCode\": \"INVALID_FIELD\",");
-        mockResponse.append("    \"message\": \"項目エラー\",");
+        mockResponse.append("    \"linkId\": \"SC00000000000001\",");
+        mockResponse.append("    \"errorCode\": \"VALIDATION_ERROR\",");
+        mockResponse.append("    \"message\": \"バリデーションエラーです。\",");
         mockResponse.append("    \"invalidFields\": [");
-        mockResponse.append("      { \"field\": \"accountMerge_emailAddress\", \"message\": \"メールアドレスの形式が不正です\" },");
-        mockResponse.append("      { \"field\": \"accountMerge_phone\", \"message\": \"電話番号の形式が不正です\" }");
+        mockResponse.append("      { \"field\": \"distributorCodeB\", \"message\": \"項目が空です。\" }");
         mockResponse.append("    ]");
-        mockResponse.append("  }]");
-        mockResponse.append("}]");
+        mockResponse.append("  }],");
+        mockResponse.append("  \"reqId\": \"REQ004\"");
+        mockResponse.append("}");
 
         // Mock化
         mockApi("400", mockResponse.toString());
@@ -251,8 +253,8 @@ public class SalesNaviCoopServiceImplTest {
         assertNotNull("戻り値がnullです", result);
         assertEquals("HTTPステータスが不正です", "400", result.getHttpStatus());
         assertEquals("連携ログが不正です", mockResponse.toString(), result.getRenkeilog());
-        assertEquals("エラーコードが不正です", "VALIDATION_ERROR", result.getErrorCode());
-        assertEquals("メッセージが不正です", "入力内容に誤りがあります", result.getMessage());
+        assertEquals("エラーコードが不正です", "INSERT_FAILURE", result.getErrorCode());
+        assertEquals("メッセージが不正です", "インサートに失敗したレコードがあります。", result.getMessage());
         assertEquals("reqIdが不正です", "REQ004", result.getReqId());
         assertEmpty("successListが設定されています", result.getSuccessList());
 
@@ -260,20 +262,16 @@ public class SalesNaviCoopServiceImplTest {
         assertEquals("errorListの件数が不正です", 1, result.getErrorList().size());
 
         WiErrorElement error = result.getErrorList().get(0);
-        assertEquals("linkIdが不正です", "SCQ0000000001", error.getLinkId());
-        assertEquals("明細のエラーコードが不正です", "INVALID_FIELD", error.getErrCode());
-        assertEquals("明細のメッセージが不正です", "項目エラー", error.getMessage());
+        assertEquals("linkIdが不正です", "SC00000000000001", error.getLinkId());
+        assertEquals("明細のエラーコードが不正です", "VALIDATION_ERROR", error.getErrCode());
+        assertEquals("明細のメッセージが不正です", "バリデーションエラーです。", error.getMessage());
 
         assertNotNull("invalidFieldsがnullです", error.getInvalidFields());
-        assertEquals("invalidFieldsの件数が不正です", 2, error.getInvalidFields().size());
-        assertEquals("1件目の項目名が不正です",
-                "accountMerge_emailAddress", error.getInvalidFields().get(0).getField());
-        assertEquals("1件目のメッセージが不正です",
-                "メールアドレスの形式が不正です", error.getInvalidFields().get(0).getMessage());
-        assertEquals("2件目の項目名が不正です",
-                "accountMerge_phone", error.getInvalidFields().get(1).getField());
-        assertEquals("2件目のメッセージが不正です",
-                "電話番号の形式が不正です", error.getInvalidFields().get(1).getMessage());
+        assertEquals("invalidFieldsの件数が不正です", 1, error.getInvalidFields().size());
+        assertEquals("項目名が不正です",
+                "distributorCodeB", error.getInvalidFields().get(0).getField());
+        assertEquals("項目のメッセージが不正です",
+                "項目が空です。", error.getInvalidFields().get(0).getMessage());
     }
 
     /**
@@ -289,13 +287,12 @@ public class SalesNaviCoopServiceImplTest {
 
         WiEccForm form = createWiStoreForm();
 
-        // Mock 戻り値
+        // Mock 戻り値（500は配列形式、reqIdなし）
         StringBuilder mockResponse = new StringBuilder();
-        mockResponse.append("{");
-        mockResponse.append("  \"errorCode\": \"INTERNAL_ERROR\",");
-        mockResponse.append("  \"message\": \"サーバーエラーが発生しました\",");
-        mockResponse.append("  \"reqId\": \"REQ005\"");
-        mockResponse.append("}");
+        mockResponse.append("[{");
+        mockResponse.append("  \"errorCode\": \"APEX_ERROR\",");
+        mockResponse.append("  \"message\": \"System.NullPointerException: Attempt to de-reference a null object\"");
+        mockResponse.append("}]");
 
         // Mock化
         mockApi("500", mockResponse.toString());
@@ -315,9 +312,10 @@ public class SalesNaviCoopServiceImplTest {
         assertNotNull("戻り値がnullです", result);
         assertEquals("HTTPステータスが不正です", "500", result.getHttpStatus());
         assertEquals("連携ログが不正です", mockResponse.toString(), result.getRenkeilog());
-        assertEquals("エラーコードが不正です", "INTERNAL_ERROR", result.getErrorCode());
-        assertEquals("メッセージが不正です", "サーバーエラーが発生しました", result.getMessage());
-        assertEquals("reqIdが不正です", "REQ005", result.getReqId());
+        assertEquals("エラーコードが不正です", "APEX_ERROR", result.getErrorCode());
+        assertEquals("メッセージが不正です", 
+                "System.NullPointerException: Attempt to de-reference a null object", result.getMessage());
+        assertNull("reqIdが設定されています", result.getReqId());
         assertEmpty("successListが設定されています", result.getSuccessList());
         assertEmpty("errorListが設定されています", result.getErrorList());
     }
@@ -331,16 +329,15 @@ public class SalesNaviCoopServiceImplTest {
                 .executeSnaviApi(anyString(), anyString(), anyString(), anyBoolean(), anyInt());
     }
 
-    /** APIが1回呼ばれたことを確認し、送信したJSONの1件目を返す */
+    /** APIが1回呼ばれたことを確認し、送信したJSON（オブジェクト形式）を返す */
     private JsonNode captureRequest() throws IOException {
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(target, times(1)).executeSnaviApi(
                 eq(API_URL), captor.capture(), eq(TOKEN), eq(false), eq(100000));
 
         JsonNode root = new ObjectMapper().readTree(captor.getValue());
-        assertTrue("リクエストが配列ではありません", root.isArray());
-        assertEquals("リクエストの件数が不正です", 1, root.size());
-        return root.get(0);
+        assertTrue("リクエストがオブジェクトではありません", root.isObject());
+        return root;
     }
 
     /** リクエストの全項目を検証する */
@@ -362,7 +359,8 @@ public class SalesNaviCoopServiceImplTest {
         }
     }
 
-    private void assertSuccessResult(WiRenkeiResultBean result, String reqId, String body) {
+    private void assertSuccessResult(WiRenkeiResultBean result, String reqId, String body,
+            String campaignId) {
         assertNotNull("戻り値がnullです", result);
         assertEquals("HTTPステータスが不正です", "200", result.getHttpStatus());
         assertEquals("連携ログが不正です", body, result.getRenkeilog());
@@ -374,29 +372,32 @@ public class SalesNaviCoopServiceImplTest {
         assertEquals("successListの件数が不正です", 1, result.getSuccessList().size());
 
         WiSuccessElement success = result.getSuccessList().get(0);
-        assertEquals("linkIdが不正です", "SCQ0000000001", success.getLinkId());
+        assertEquals("linkIdが不正です", "SC00000000000001", success.getLinkId());
         assertEquals("accountMergeIdが不正です", "AM001", success.getAccountMergeId());
         assertEquals("accountIdが不正です", "AC001", success.getAccountId());
         assertEquals("invocationInfoIdが不正です", "IV001", success.getInvocationInfoId());
         assertEquals("eventIdが不正です", "EV001", success.getEventId());
-        assertEquals("campaignIdが不正です", "CP001", success.getCampaignId());
+        assertEquals("campaignIdが不正です", campaignId, success.getCampaignId());
     }
 
     private void assertEmpty(String message, List<?> list) {
         assertTrue(message, list == null || list.isEmpty());
     }
 
-    private String createSuccessResponse(String reqId) {
+    /** campaignIdは来店日時が未確定(02)の場合のみ返却される */
+    private String createSuccessResponse(String reqId, boolean withCampaignId) {
         StringBuilder sb = new StringBuilder();
         sb.append("{");
         sb.append("  \"reqId\": \"").append(reqId).append("\",");
         sb.append("  \"successList\": [{");
-        sb.append("    \"linkId\": \"SCQ0000000001\",");
+        sb.append("    \"linkId\": \"SC00000000000001\",");
         sb.append("    \"accountMergeId\": \"AM001\",");
         sb.append("    \"accountId\": \"AC001\",");
         sb.append("    \"invocationInfoId\": \"IV001\",");
-        sb.append("    \"eventId\": \"EV001\",");
-        sb.append("    \"campaignId\": \"CP001\"");
+        sb.append("    \"eventId\": \"EV001\"");
+        if (withCampaignId) {
+            sb.append("    ,\"campaignId\": \"CP001\"");
+        }
         sb.append("  }]");
         sb.append("}");
         return sb.toString();
@@ -542,7 +543,7 @@ public class SalesNaviCoopServiceImplTest {
 
     private TWiqu createQu(String wirenkeitype) {
         TWiqu qu = new TWiqu();
-        qu.setWiqucd("Q0000000001");
+        qu.setWiqucd("00000000000001");
         qu.setHansyacd("2600");
         qu.setTenpocd("001"); // 来店店舗
         qu.setWirenkeitype(wirenkeitype);
@@ -570,7 +571,7 @@ public class SalesNaviCoopServiceImplTest {
     /** 2つのテストデータで共通の期待値 */
     private Map<String, Object> createCommonExpected() {
         Map<String, Object> map = new LinkedHashMap<>();
-        map.put("linkId", "SCQ0000000001");
+        map.put("linkId", "SC00000000000001");
         map.put("distributorCodeB", "2600");
         map.put("storeCodeJ", "001");
         map.put("accountMerge_customerName", "山田 花子");
