@@ -153,7 +153,7 @@ public class SalesNaviCoopServiceImplTest {
         expected.put("event_startDateTime", "");
 
         assertRequest(expected, captureRequest());
-        assertSuccessResult(result, "REQ002", responseBody, "CP001");
+        assertSuccessResult(result, "REQ002", responseBody, "testcampaignid0001");
     }
 
     /**
@@ -177,7 +177,7 @@ public class SalesNaviCoopServiceImplTest {
 
         // assertion
         assertRequest(createWiStoreExpected(), captureRequest());
-        assertSuccessResult(result, "REQ003", responseBody, "CP0000000000000001");
+        assertSuccessResult(result, "REQ003", responseBody, "testcampaignid0001");
     }
 
     /**
@@ -340,10 +340,10 @@ public class SalesNaviCoopServiceImplTest {
 
         WiSuccessElement success = result.getSuccessList().get(0);
         assertEquals("linkIdが不正です", "SC00000000000001", success.getLinkId());
-        assertEquals("accountMergeIdが不正です", "AM001", success.getAccountMergeId());
-        assertEquals("accountIdが不正です", "AC001", success.getAccountId());
-        assertEquals("invocationInfoIdが不正です", "IV001", success.getInvocationInfoId());
-        assertEquals("eventIdが不正です", "EV001", success.getEventId());
+        assertEquals("accountMergeIdが不正です", "testaccmergeid0001", success.getAccountMergeId());
+        assertEquals("accountIdが不正です", "testaccountid00001", success.getAccountId());
+        assertEquals("invocationInfoIdが不正です", "testinvinfoid00001", success.getInvocationInfoId());
+        assertEquals("eventIdが不正です", "testeventid0000001", success.getEventId());
         assertEquals("campaignIdが不正です", campaignId, success.getCampaignId());
     }
 
@@ -358,12 +358,12 @@ public class SalesNaviCoopServiceImplTest {
         sb.append("  \"reqId\": \"").append(reqId).append("\",");
         sb.append("  \"successList\": [{");
         sb.append("    \"linkId\": \"SC00000000000001\",");
-        sb.append("    \"accountMergeId\": \"AM001\",");
-        sb.append("    \"accountId\": \"AC001\",");
-        sb.append("    \"invocationInfoId\": \"IV001\",");
-        sb.append("    \"eventId\": \"EV001\"");
+        sb.append("    \"accountMergeId\": \"testaccmergeid0001\",");
+        sb.append("    \"accountId\": \"testaccountid00001\",");
+        sb.append("    \"invocationInfoId\": \"testinvinfoid00001\",");
+        sb.append("    \"eventId\": \"testeventid0000001\"");
         if (withCampaignId) {
-            sb.append("    ,\"campaignId\": \"CP001\"");
+            sb.append("    ,\"campaignId\": \"testcampaignid0001\"");
         }
         sb.append("  }]");
         sb.append("}");
