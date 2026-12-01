@@ -1,6 +1,7 @@
 package jp.co.nissan.olcc01.domain.service.common;
 
 import static org.junit.Assert.*;
+import static org.mockito.Matchers.*;
 import static org.mockito.Mockito.*;
 
 import java.io.IOException;
@@ -41,7 +42,7 @@ import jp.co.nissan.olcc01.domain.model.WiSuccessElement;
 import jp.co.nissan.olcc01.domain.repository.MAccessTokenMapper;
 
 /**
- * SalesNaviCoopServiceImpl#sendWiECCData のMockテスト
+ * SalesNaviCoopServiceImpl#sendWiECCDataのテストクラス
  */
 public class SalesNaviCoopServiceImplTest {
 
@@ -52,7 +53,6 @@ public class SalesNaviCoopServiceImplTest {
     @Mock
     private MAccessTokenMapper mAccessTokenMapper;
 
-    /** executeSnaviApiのみMock化するためSpyにする */
     @Spy
     @InjectMocks
     private SalesNaviCoopServiceImpl target;
@@ -95,34 +95,26 @@ public class SalesNaviCoopServiceImplTest {
 
     /**
      * 正常系：路面店への送客（日付指定あり）
-     * {@link SalesNaviCoopServiceImpl#sendWiECCData(WiEccForm)}
+     *
      */
     @Test
     public void testSendWiECCData_001N() throws Exception {
 
-        //////////////////////////////////////////////////
         // setup
-        //////////////////////////////////////////////////
-
         WiEccForm form = createRoadsideStoreForm();
         form.getQu().setSoukyakuschdate(LocalDateTime.of(2026, 12, 10, 10, 30, 0));
 
-        // Mock 戻り値
+        // Mock戻り値
         String responseBody = createSuccessResponse("REQ001", false);
 
         // Mock化
         mockApi("200", responseBody);
 
-        //////////////////////////////////////////////////
         // run the test
-        //////////////////////////////////////////////////
-
         WiRenkeiResultBean result = target.sendWiECCData(form);
 
-        //////////////////////////////////////////////////
-        // assertion
-        //////////////////////////////////////////////////
 
+        // assertion
         Map<String, Object> expected = createRoadsideStoreExpected();
         expected.put("event_visitDateTimeStatus", "01");
         expected.put("event_startDateTime", "2026-12-10 10:30:00");
@@ -133,7 +125,7 @@ public class SalesNaviCoopServiceImplTest {
 
     /**
      * 正常系：路面店への送客（日付指定なし）
-     * {@link SalesNaviCoopServiceImpl#sendWiECCData(WiEccForm)}
+     *
      */
     @Test
     public void testSendWiECCData_002N() throws Exception {
@@ -145,22 +137,17 @@ public class SalesNaviCoopServiceImplTest {
         WiEccForm form = createRoadsideStoreForm();
         form.getQu().setSoukyakuschdate(null);
 
-        // Mock 戻り値
+        // Mock戻り値
         String responseBody = createSuccessResponse("REQ002", true);
 
         // Mock化
         mockApi("200", responseBody);
 
-        //////////////////////////////////////////////////
-        // run the test
-        //////////////////////////////////////////////////
 
+        // run the test
         WiRenkeiResultBean result = target.sendWiECCData(form);
 
-        //////////////////////////////////////////////////
         // assertion
-        //////////////////////////////////////////////////
-
         Map<String, Object> expected = createRoadsideStoreExpected();
         expected.put("event_visitDateTimeStatus", "02");
         expected.put("event_startDateTime", "");
@@ -171,54 +158,42 @@ public class SalesNaviCoopServiceImplTest {
 
     /**
      * 正常系：WI店舗への情報連携
-     * {@link SalesNaviCoopServiceImpl#sendWiECCData(WiEccForm)}
+     * 
      */
     @Test
     public void testSendWiECCData_003N() throws Exception {
 
-        //////////////////////////////////////////////////
         // setup
-        //////////////////////////////////////////////////
-
         WiEccForm form = createWiStoreForm();
 
-        // Mock 戻り値
+        // Mock戻り値
         String responseBody = createSuccessResponse("REQ003", true);
 
         // Mock化
         mockApi("200", responseBody);
 
-        //////////////////////////////////////////////////
         // run the test
-        //////////////////////////////////////////////////
-
         WiRenkeiResultBean result = target.sendWiECCData(form);
 
-        //////////////////////////////////////////////////
         // assertion
-        //////////////////////////////////////////////////
-
         assertRequest(createWiStoreExpected(), captureRequest());
-        assertSuccessResult(result, "REQ003", responseBody, "CP001");
+        assertSuccessResult(result, "REQ003", responseBody, "CP0000000000000001");
     }
 
     /**
      * 異常系：ステータス400、販社コード未設定のバリデーションエラー
-     * {@link SalesNaviCoopServiceImpl#sendWiECCData(WiEccForm)}
+     * 
      */
     @Test
     public void testSendWiECCData_004E() throws Exception {
 
-        //////////////////////////////////////////////////
         // setup
-        //////////////////////////////////////////////////
-
         WiEccForm form = createRoadsideStoreForm();
         form.getQu().setSoukyakuschdate(LocalDateTime.of(2026, 12, 10, 10, 30, 0));
 
         form.getQu().setHansyacd("");
 
-        // Mock 戻り値（400はオブジェクト形式）
+        // Mock戻り値
         StringBuilder mockResponse = new StringBuilder();
         mockResponse.append("{");
         mockResponse.append("  \"errorCode\": \"INSERT_FAILURE\",");
@@ -276,18 +251,16 @@ public class SalesNaviCoopServiceImplTest {
 
     /**
      * 異常系：ステータス500のサーバーエラー
-     * {@link SalesNaviCoopServiceImpl#sendWiECCData(WiEccForm)}
+     * 
      */
     @Test
     public void testSendWiECCData_005E() throws Exception {
 
-        //////////////////////////////////////////////////
-        // setup
-        //////////////////////////////////////////////////
 
+        // setup
         WiEccForm form = createWiStoreForm();
 
-        // Mock 戻り値（500は配列形式、reqIdなし）
+        // Mock戻り値
         StringBuilder mockResponse = new StringBuilder();
         mockResponse.append("[{");
         mockResponse.append("  \"errorCode\": \"APEX_ERROR\",");
@@ -297,16 +270,11 @@ public class SalesNaviCoopServiceImplTest {
         // Mock化
         mockApi("500", mockResponse.toString());
 
-        //////////////////////////////////////////////////
-        // run the test
-        //////////////////////////////////////////////////
 
+        // run the test
         WiRenkeiResultBean result = target.sendWiECCData(form);
 
-        //////////////////////////////////////////////////
         // assertion
-        //////////////////////////////////////////////////
-
         captureRequest();
 
         assertNotNull("戻り値がnullです", result);
@@ -320,16 +288,15 @@ public class SalesNaviCoopServiceImplTest {
         assertEmpty("errorListが設定されています", result.getErrorList());
     }
 
-    //////////////////////////////////////////////////
-    // Mock・検証の共通処理
-    //////////////////////////////////////////////////
+
+    // 検証の共通処理
 
     private void mockApi(String status, String body) throws IOException {
         doReturn(Arrays.asList(status, body)).when(target)
                 .executeSnaviApi(anyString(), anyString(), anyString(), anyBoolean(), anyInt());
     }
 
-    /** APIが1回呼ばれたことを確認し、送信したJSON（オブジェクト形式）を返す */
+    // APIが1回呼ばれたことを確認し、送信したJSON（オブジェクト形式）を返す
     private JsonNode captureRequest() throws IOException {
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(target, times(1)).executeSnaviApi(
@@ -340,7 +307,7 @@ public class SalesNaviCoopServiceImplTest {
         return root;
     }
 
-    /** リクエストの全項目を検証する */
+    // リクエストの全項目を検証する
     private void assertRequest(Map<String, Object> expected, JsonNode actual) {
         assertEquals("リクエストの項目数が不正です", expected.size(), actual.size());
 
@@ -384,7 +351,7 @@ public class SalesNaviCoopServiceImplTest {
         assertTrue(message, list == null || list.isEmpty());
     }
 
-    /** campaignIdは来店日時が未確定(02)の場合のみ返却される */
+    // campaignIdは来店日時が未確定(02)の場合のみ返却される
     private String createSuccessResponse(String reqId, boolean withCampaignId) {
         StringBuilder sb = new StringBuilder();
         sb.append("{");
@@ -403,13 +370,12 @@ public class SalesNaviCoopServiceImplTest {
         return sb.toString();
     }
 
-    //////////////////////////////////////////////////
+
     // テストデータ（路面店への送客）
-    //////////////////////////////////////////////////
 
     private WiEccForm createRoadsideStoreForm() {
         TWiqu qu = createQu("1");
-        qu.setSoukyakutenpocd("002"); // 送客先店舗（APIには送信しない）
+        qu.setSoukyakutenpocd("002");
 
         TWiqudetails details = createDetails();
         details.setSex("1");
