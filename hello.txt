@@ -283,7 +283,30 @@ public class SalesNaviCoopServiceImplTest {
 		assertEmpty("successListが設定されています", result.getSuccessList());
 		assertEmpty("errorListが設定されています", result.getErrorList());
 	}
+	/**
+	 * 正常系：WI店舗への情報連携（来店予定日時あり）
+	 * WI連携種別が2の場合は、来店予定日時が設定されていても03・開始日時空文字となる
+	 */
+	@Test
+	public void testSendWiECCData_006N() throws Exception {
 
+		// setup
+		WiEccForm form = createWiStoreForm();
+		form.getQu().setSoukyakuschdate(LocalDateTime.of(2026, 12, 10, 10, 30, 0));
+
+		// Mock戻り値
+		String responseBody = createSuccessResponse("REQ006", false);
+
+		// Mock化
+		mockApi("200", responseBody);
+
+		// run the test
+		WiRenkeiResultBean result = target.sendWiECCData(form);
+
+		// assertion
+		assertRequest(createWiStoreExpected(), captureRequest());
+		assertSuccessResult(result, "REQ006", responseBody, null);
+	}
 	// 検証の共通処理
 
 	private void mockApi(String status, String body) throws IOException {
