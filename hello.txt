@@ -46,568 +46,557 @@ import jp.co.nissan.olcc01.domain.repository.MAccessTokenMapper;
  */
 public class SalesNaviCoopServiceImplTest {
 
-    private static final String API_URL = "http://localhost/wicustomer/insert";
-
-    private static final String TOKEN = "dummy-token";
-
-    @Mock
-    private MAccessTokenMapper mAccessTokenMapper;
-
-    @Spy
-    @InjectMocks
-    private SalesNaviCoopServiceImpl target;
-
-    @Rule
-    public MockitoRule mockito = MockitoJUnit.rule();
-
-    /**
-     * @throws java.lang.Exception
-     */
-    @BeforeClass
-    public static void setUpBeforeClass() throws Exception {
-    }
-
-    /**
-     * @throws java.lang.Exception
-     */
-    @AfterClass
-    public static void tearDownAfterClass() throws Exception {
-    }
-
-    /**
-     * @throws java.lang.Exception
-     */
-    @Before
-    public void setUp() throws Exception {
-        ReflectionTestUtils.setField(target, "wiCustomerSendUrl", API_URL);
-
-        MAccessToken accessToken = new MAccessToken();
-        accessToken.setAccesstoken(TOKEN);
-        when(mAccessTokenMapper.selectByTokentype("Bearer")).thenReturn(accessToken);
-    }
-
-    /**
-     * @throws java.lang.Exception
-     */
-    @After
-    public void tearDown() throws Exception {
-    }
-
-    /**
-     * 正常系：路面店への送客（日付指定あり）
-     *
-     */
-    @Test
-    public void testSendWiECCData_001N() throws Exception {
-
-        // setup
-        WiEccForm form = createRoadsideStoreForm();
-        form.getQu().setSoukyakuschdate(LocalDateTime.of(2026, 12, 10, 10, 30, 0));
-
-        // Mock戻り値
-        String responseBody = createSuccessResponse("REQ001", false);
-
-        // Mock化
-        mockApi("200", responseBody);
-
-        // run the test
-        WiRenkeiResultBean result = target.sendWiECCData(form);
-
-
-        // assertion
-        Map<String, Object> expected = createRoadsideStoreExpected();
-        expected.put("event_visitDateTimeStatus", "01");
-        expected.put("event_startDateTime", "2026-12-10 10:30:00");
-
-        assertRequest(expected, captureRequest());
-        assertSuccessResult(result, "REQ001", responseBody, null);
-    }
-
-    /**
-     * 正常系：路面店への送客（日付指定なし）
-     *
-     */
-    @Test
-    public void testSendWiECCData_002N() throws Exception {
-
-        //////////////////////////////////////////////////
-        // setup
-        //////////////////////////////////////////////////
-
-        WiEccForm form = createRoadsideStoreForm();
-        form.getQu().setSoukyakuschdate(null);
-
-        // Mock戻り値
-        String responseBody = createSuccessResponse("REQ002", true);
-
-        // Mock化
-        mockApi("200", responseBody);
-
-
-        // run the test
-        WiRenkeiResultBean result = target.sendWiECCData(form);
-
-        // assertion
-        Map<String, Object> expected = createRoadsideStoreExpected();
-        expected.put("event_visitDateTimeStatus", "02");
-        expected.put("event_startDateTime", "");
-
-        assertRequest(expected, captureRequest());
-        assertSuccessResult(result, "REQ002", responseBody, "testcampaignid0001");
-    }
-
-    /**
-     * 正常系：WI店舗への情報連携
-     * 
-     */
-    @Test
-    public void testSendWiECCData_003N() throws Exception {
-
-        // setup
-        WiEccForm form = createWiStoreForm();
-
-        // Mock戻り値
-        String responseBody = createSuccessResponse("REQ003", true);
-
-        // Mock化
-        mockApi("200", responseBody);
-
-        // run the test
-        WiRenkeiResultBean result = target.sendWiECCData(form);
-
-        // assertion
-        assertRequest(createWiStoreExpected(), captureRequest());
-        assertSuccessResult(result, "REQ003", responseBody, "testcampaignid0001");
-    }
-
-    /**
-     * 異常系：ステータス400、販社コード未設定のバリデーションエラー
-     * 
-     */
-    @Test
-    public void testSendWiECCData_004E() throws Exception {
-
-        // setup
-        WiEccForm form = createRoadsideStoreForm();
-        form.getQu().setSoukyakuschdate(LocalDateTime.of(2026, 12, 10, 10, 30, 0));
-
-        form.getQu().setHansyacd("");
-
-        // Mock戻り値
-        StringBuilder mockResponse = new StringBuilder();
-        mockResponse.append("{");
-        mockResponse.append("  \"errorCode\": \"INSERT_FAILURE\",");
-        mockResponse.append("  \"message\": \"インサートに失敗したレコードがあります。\",");
-        mockResponse.append("  \"successList\": [],");
-        mockResponse.append("  \"errorList\": [{");
-        mockResponse.append("    \"linkId\": \"SC00000000000001\",");
-        mockResponse.append("    \"errorCode\": \"VALIDATION_ERROR\",");
-        mockResponse.append("    \"message\": \"バリデーションエラーです。\",");
-        mockResponse.append("    \"invalidFields\": [");
-        mockResponse.append("      { \"field\": \"distributorCodeB\", \"message\": \"項目が空です。\" }");
-        mockResponse.append("    ]");
-        mockResponse.append("  }],");
-        mockResponse.append("  \"reqId\": \"REQ004\"");
-        mockResponse.append("}");
-
-        // Mock化
-        mockApi("400", mockResponse.toString());
-
-        //////////////////////////////////////////////////
-        // run the test
-        //////////////////////////////////////////////////
-
-        WiRenkeiResultBean result = target.sendWiECCData(form);
-
-        //////////////////////////////////////////////////
-        // assertion
-        //////////////////////////////////////////////////
-
-        captureRequest();
-
-        assertNotNull("戻り値がnullです", result);
-        assertEquals("HTTPステータスが不正です", "400", result.getHttpStatus());
-        assertEquals("連携ログが不正です", mockResponse.toString(), result.getRenkeilog());
-        assertEquals("エラーコードが不正です", "INSERT_FAILURE", result.getErrorCode());
-        assertEquals("メッセージが不正です", "インサートに失敗したレコードがあります。", result.getMessage());
-        assertEquals("reqIdが不正です", "REQ004", result.getReqId());
-        assertEmpty("successListが設定されています", result.getSuccessList());
-
-        assertNotNull("errorListがnullです", result.getErrorList());
-        assertEquals("errorListの件数が不正です", 1, result.getErrorList().size());
-
-        WiErrorElement error = result.getErrorList().get(0);
-        assertEquals("linkIdが不正です", "SC00000000000001", error.getLinkId());
-        assertEquals("明細のエラーコードが不正です", "VALIDATION_ERROR", error.getErrCode());
-        assertEquals("明細のメッセージが不正です", "バリデーションエラーです。", error.getMessage());
-
-        assertNotNull("invalidFieldsがnullです", error.getInvalidFields());
-        assertEquals("invalidFieldsの件数が不正です", 1, error.getInvalidFields().size());
-        assertEquals("項目名が不正です",
-                "distributorCodeB", error.getInvalidFields().get(0).getField());
-        assertEquals("項目のメッセージが不正です",
-                "項目が空です。", error.getInvalidFields().get(0).getMessage());
-    }
-
-    /**
-     * 異常系：ステータス500のサーバーエラー
-     * 
-     */
-    @Test
-    public void testSendWiECCData_005E() throws Exception {
-
-
-        // setup
-        WiEccForm form = createWiStoreForm();
-
-        // Mock戻り値
-        StringBuilder mockResponse = new StringBuilder();
-        mockResponse.append("[{");
-        mockResponse.append("  \"errorCode\": \"APEX_ERROR\",");
-        mockResponse.append("  \"message\": \"System.NullPointerException: Attempt to de-reference a null object\"");
-        mockResponse.append("}]");
-
-        // Mock化
-        mockApi("500", mockResponse.toString());
-
-
-        // run the test
-        WiRenkeiResultBean result = target.sendWiECCData(form);
-
-        // assertion
-        captureRequest();
-
-        assertNotNull("戻り値がnullです", result);
-        assertEquals("HTTPステータスが不正です", "500", result.getHttpStatus());
-        assertEquals("連携ログが不正です", mockResponse.toString(), result.getRenkeilog());
-        assertEquals("エラーコードが不正です", "APEX_ERROR", result.getErrorCode());
-        assertEquals("メッセージが不正です", 
-                "System.NullPointerException: Attempt to de-reference a null object", result.getMessage());
-        assertNull("reqIdが設定されています", result.getReqId());
-        assertEmpty("successListが設定されています", result.getSuccessList());
-        assertEmpty("errorListが設定されています", result.getErrorList());
-    }
-
-
-    // 検証の共通処理
-
-    private void mockApi(String status, String body) throws IOException {
-        doReturn(Arrays.asList(status, body)).when(target)
-                .executeSnaviApi(anyString(), anyString(), anyString(), anyBoolean(), anyInt());
-    }
-
-    // APIが1回呼ばれたことを確認し、送信したJSON（オブジェクト形式）を返す
-    private JsonNode captureRequest() throws IOException {
-        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        verify(target, times(1)).executeSnaviApi(
-                eq(API_URL), captor.capture(), eq(TOKEN), eq(false), eq(100000));
-
-        JsonNode root = new ObjectMapper().readTree(captor.getValue());
-        assertTrue("リクエストがオブジェクトではありません", root.isObject());
-        return root;
-    }
-
-    // リクエストの全項目を検証する
-    private void assertRequest(Map<String, Object> expected, JsonNode actual) {
-        assertEquals("リクエストの項目数が不正です", expected.size(), actual.size());
-
-        for (Map.Entry<String, Object> entry : expected.entrySet()) {
-            String key = entry.getKey();
-            JsonNode node = actual.get(key);
-            assertNotNull(key + "がありません", node);
-
-            if (entry.getValue() instanceof Boolean) {
-                assertTrue(key + "がbooleanではありません", node.isBoolean());
-                assertEquals(key + "が不正です", entry.getValue(), node.booleanValue());
-            } else {
-                assertTrue(key + "が文字列ではありません", node.isTextual());
-                assertEquals(key + "が不正です", entry.getValue(), node.textValue());
-            }
-        }
-    }
-
-    private void assertSuccessResult(WiRenkeiResultBean result, String reqId, String body,
-            String campaignId) {
-        assertNotNull("戻り値がnullです", result);
-        assertEquals("HTTPステータスが不正です", "200", result.getHttpStatus());
-        assertEquals("連携ログが不正です", body, result.getRenkeilog());
-        assertEquals("reqIdが不正です", reqId, result.getReqId());
-        assertNull("エラーコードが設定されています", result.getErrorCode());
-        assertEmpty("errorListが設定されています", result.getErrorList());
-
-        assertNotNull("successListがnullです", result.getSuccessList());
-        assertEquals("successListの件数が不正です", 1, result.getSuccessList().size());
-
-        WiSuccessElement success = result.getSuccessList().get(0);
-        assertEquals("linkIdが不正です", "SC00000000000001", success.getLinkId());
-        assertEquals("accountMergeIdが不正です", "testaccmergeid0001", success.getAccountMergeId());
-        assertEquals("accountIdが不正です", "testaccountid00001", success.getAccountId());
-        assertEquals("invocationInfoIdが不正です", "testinvinfoid00001", success.getInvocationInfoId());
-        assertEquals("eventIdが不正です", "testeventid0000001", success.getEventId());
-        assertEquals("campaignIdが不正です", campaignId, success.getCampaignId());
-    }
-
-    private void assertEmpty(String message, List<?> list) {
-        assertTrue(message, list == null || list.isEmpty());
-    }
-
-    // campaignIdは来店日時が未確定(02)の場合のみ返却される
-    private String createSuccessResponse(String reqId, boolean withCampaignId) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("{");
-        sb.append("  \"reqId\": \"").append(reqId).append("\",");
-        sb.append("  \"successList\": [{");
-        sb.append("    \"linkId\": \"SC00000000000001\",");
-        sb.append("    \"accountMergeId\": \"testaccmergeid0001\",");
-        sb.append("    \"accountId\": \"testaccountid00001\",");
-        sb.append("    \"invocationInfoId\": \"testinvinfoid00001\",");
-        sb.append("    \"eventId\": \"testeventid0000001\"");
-        if (withCampaignId) {
-            sb.append("    ,\"campaignId\": \"testcampaignid0001\"");
-        }
-        sb.append("  }]");
-        sb.append("}");
-        return sb.toString();
-    }
-
-
-    // テストデータ（路面店への送客）
-
-    private WiEccForm createRoadsideStoreForm() {
-        TWiqu qu = createQu("1");
-        qu.setSoukyakutenpocd("002");
-
-        TWiqudetails details = createDetails();
-        details.setSex("1");
-        details.setRelationtenpocd("003");
-        details.setRaitencountkbn("02");
-        details.setWiundeliveredkbn("2");
-        details.setPurchaseplandatekbn("01");
-        details.setFamilymemo("家族メモ");
-        details.setBothersmemo("困りごとメモ");
-        details.setCompetitioncarmemo("競合車メモ");
-        details.setExpectationsmemo("期待メモ");
-        details.setHandovermemo("引継ぎメモ");
-        details.setBikomemo("備考メモ");
-
-        // 1台目は車両型式名、2台目は車名のみ、3台目は両方あり
-        TWiexistingcar car1 = createCar("2020", "202701", "ノート", null, "日産", "1", "01", "本人", "2");
-        TWiexistingcar car2 = createCar("2018", "202702", null, "セレナ", "日産", "2", "02", "配偶者", "4");
-        TWiexistingcar car3 = createCar("2015", "202703", "リーフ", "LEAF", "日産", "1", "03", "子", "5");
-
-        WiEccForm form = new WiEccForm();
-        form.setQu(qu);
-        form.setDetails(details);
-        form.setExistingcarList(new ArrayList<>(Arrays.asList(car1, car2, car3)));
-        form.setSyasyuList(new ArrayList<>(Arrays.asList(
-                createSyasyu("アリア"), createSyasyu("サクラ"), createSyasyu("キックス"))));
-        form.setRaitenkikkakeList(new ArrayList<>(Arrays.asList(
-                createKikkake("23"), createKikkake("25"), createKikkake("30"))));
-        return form;
-    }
-
-    private Map<String, Object> createRoadsideStoreExpected() {
-        Map<String, Object> map = createCommonExpected();
-        map.put("accountMerge_sexy", "男性");
-
-        putThree(map, "invocationInfo_modelYear", "2020", "2018", "2015");
-        putThree(map, "invocationInfo_nextCarInspection", "202701", "202702", "202703");
-        putThree(map, "invocationInfo_retainCar", "ノート", "セレナ", "リーフ");
-        putThree(map, "invocationInfo_retainManufacturerCar", "日産", "日産", "日産");
-        putThree(map, "invocationInfo_targetCarType", "アリア", "サクラ", "キックス");
-
-        putKikkake(map, "passingByInterested", "passingTime", "nissanWebsite");
-
-        map.put("invocationInfo_associatedStoreCode", "003");
-        map.put("invocationInfo_visitCount", "2回目");
-        map.put("invocationInfo_hasNissanCar", "持っている");
-        map.put("invocationInfo_plannedPurchasePeriod", "1カ月以内");
-
-        putThree(map, "invocationInfo_newOrUsedCar", "新車", "中古車", "新車");
-
-        putUsage(map, 1, "Commute");
-        putUsage(map, 2, "Work");
-        putUsage(map, 3, "Shopping");
-
-        putThree(map, "invocationInfo_primaryDriver", "本人", "配偶者", "子");
-        putThree(map, "invocationInfo_passengerCount", "2", "4", "5");
-
-        map.put("invocationInfo_familyInformation", "家族メモ");
-        map.put("invocationInfo_currentVehicleIssues", "困りごとメモ");
-        map.put("invocationInfo_competingCar", "競合車メモ");
-        map.put("invocationInfo_nextVehicleExpectations", "期待メモ");
-        map.put("invocationInfo_handoverNotes", "引継ぎメモ");
-        map.put("invocationInfo_additionalNotes", "備考メモ");
-        return map;
-    }
-
-    //////////////////////////////////////////////////
-    // テストデータ（WI店舗への情報連携）
-    // 来店日時なし、現有車1台、任意項目の多くが未設定
-    //////////////////////////////////////////////////
-
-    private WiEccForm createWiStoreForm() {
-        TWiqu qu = createQu("2");
-
-        TWiqudetails details = createDetails();
-        details.setSex("2");
-        details.setRaitencountkbn("01");
-        details.setWiundeliveredkbn("1");
-        details.setPurchaseplandatekbn("99");
-
-        TWiexistingcar car1 = createCar("2019", "202801", "デイズ", null, "日産", "2", "99", "本人", "1");
-
-        WiEccForm form = new WiEccForm();
-        form.setQu(qu);
-        form.setDetails(details);
-        form.setExistingcarList(new ArrayList<>(Arrays.asList(car1)));
-        form.setSyasyuList(new ArrayList<TWisyasyu>());
-        form.setRaitenkikkakeList(new ArrayList<>(Arrays.asList(createKikkake("99"))));
-        return form;
-    }
-
-    private Map<String, Object> createWiStoreExpected() {
-        Map<String, Object> map = createCommonExpected();
-        map.put("event_visitDateTimeStatus", "02");
-        map.put("event_startDateTime", "");
-        map.put("accountMerge_sexy", "女性");
-
-        putThree(map, "invocationInfo_modelYear", "2019", "", "");
-        putThree(map, "invocationInfo_nextCarInspection", "202801", "", "");
-        putThree(map, "invocationInfo_retainCar", "デイズ", "", "");
-        putThree(map, "invocationInfo_retainManufacturerCar", "日産", "", "");
-        putThree(map, "invocationInfo_targetCarType", "", "", "");
-
-        putKikkake(map, "noneOfTheAbove");
-
-        map.put("invocationInfo_associatedStoreCode", "");
-        map.put("invocationInfo_visitCount", "はじめて");
-        map.put("invocationInfo_hasNissanCar", "持っていない");
-        map.put("invocationInfo_plannedPurchasePeriod", "現在購入予定なし");
-
-        putThree(map, "invocationInfo_newOrUsedCar", "中古車", "", "");
-
-        putUsage(map, 1, "OtherPurposes");
-        putUsage(map, 2, null);
-        putUsage(map, 3, null);
-
-        putThree(map, "invocationInfo_primaryDriver", "本人", "", "");
-        putThree(map, "invocationInfo_passengerCount", "1", "", "");
-
-        map.put("invocationInfo_familyInformation", "");
-        map.put("invocationInfo_currentVehicleIssues", "");
-        map.put("invocationInfo_competingCar", "");
-        map.put("invocationInfo_nextVehicleExpectations", "");
-        map.put("invocationInfo_handoverNotes", "");
-        map.put("invocationInfo_additionalNotes", "");
-        return map;
-    }
-
-    //////////////////////////////////////////////////
-    // テストデータ（共通）
-    //////////////////////////////////////////////////
-
-    private TWiqu createQu(String wirenkeitype) {
-        TWiqu qu = new TWiqu();
-        qu.setWiqucd("00000000000001");
-        qu.setHansyacd("2600");
-        qu.setTenpocd("001"); // 来店店舗
-        qu.setWirenkeitype(wirenkeitype);
-        return qu;
-    }
-
-    private TWiqudetails createDetails() {
-        TWiqudetails details = new TWiqudetails();
-        details.setLastname("山田");
-        details.setFirstname("花子");
-        details.setLastnamekana("ヤマダ");
-        details.setFirstnamekana("ハナコ");
-        details.setMailaddress("mail@example.com");
-        details.setTelnumber("0X-0000-0001");
-        details.setCelnumber("0X0-0000-0002");
-        details.setBirthday("19900115");
-        details.setPostalcd("1234567");
-        details.setAddress1("神奈川県");
-        details.setAddress2("横浜市");
-        details.setAddress3("1-1");
-        details.setAddresscode("14100");
-        return details;
-    }
-
-    /** 2つのテストデータで共通の期待値 */
-    private Map<String, Object> createCommonExpected() {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("linkId", "SC00000000000001");
-        map.put("distributorCodeB", "2600");
-        map.put("storeCodeJ", "001");
-        map.put("accountMerge_customerName", "山田 花子");
-        map.put("accountMerge_customerNameKana", "ヤマダ ハナコ");
-        map.put("accountMerge_emailAddress", "mail@example.com");
-        map.put("accountMerge_phone", "0X-0000-0001");
-        map.put("accountMerge_otherPhone", "0X0-0000-0002");
-        map.put("accountMerge_birthdate", "1990-01-15");
-        map.put("accountMerge_zipUp3", "123");
-        map.put("accountMerge_zipDown4", "4567");
-        map.put("accountMerge_postCode", "123-4567");
-        map.put("accountMerge_address", "神奈川県横浜市1-1");
-        map.put("accountMerge_address1", "神奈川県");
-        map.put("accountMerge_address2", "横浜市");
-        map.put("accountMerge_address3", "1-1");
-        map.put("accountMerge_addressCode", "14100");
-        return map;
-    }
-
-    private TWiexistingcar createCar(String modelYear, String nextInspection, String carModelName,
-            String carName, String makerName, String newUsedKbn, String howToUseKbn,
-            String mainDriver, String passengers) {
-        TWiexistingcar car = new TWiexistingcar();
-        car.setModelyear(modelYear);
-        car.setNextinspection(nextInspection);
-        car.setCarmodelname(carModelName);
-        car.setCarname(carName);
-        car.setMakername(makerName);
-        car.setNewusedkbn(newUsedKbn);
-        car.setHowtousekbn(howToUseKbn);
-        car.setMaindriver(mainDriver);
-        car.setPassengersdriversnum(passengers);
-        return car;
-    }
-
-    private TWisyasyu createSyasyu(String label) {
-        TWisyasyu syasyu = new TWisyasyu();
-        syasyu.setWisyasyulabel(label);
-        return syasyu;
-    }
-
-    private TWiraitenkikkake createKikkake(String code) {
-        TWiraitenkikkake kikkake = new TWiraitenkikkake();
-        kikkake.setWiraitenkikkake(code);
-        return kikkake;
-    }
-
-    private void putThree(Map<String, Object> map, String prefix,
-            String value1, String value2, String value3) {
-        map.put(prefix + "1", value1);
-        map.put(prefix + "2", value2);
-        map.put(prefix + "3", value3);
-    }
-
-    /** 来店きっかけ：指定した項目のみtrue */
-    private void putKikkake(Map<String, Object> map, String... selected) {
-        List<String> selectedList = Arrays.asList(selected);
-        for (String name : new String[] { "passingByInterested", "staffApproach", "passingTime",
-                "researchCarInformation", "viewDisplayedCars", "childrenCanPlay",
-                "consideringPurchase", "nissanWebsite", "dealerWebsite", "instagram",
-                "noneOfTheAbove" }) {
-            map.put("invocationInfo_" + name, selectedList.contains(name));
-        }
-    }
-
-    /** 用途：指定した項目のみtrue */
-    private void putUsage(Map<String, Object> map, int carNo, String selected) {
-        for (String name : new String[] { "Commute", "Work", "Shopping", "Leisure",
-                "OtherPurposes" }) {
-            map.put("invocationInfo_car" + carNo + "UsedFor" + name, name.equals(selected));
-        }
-    }
+	private static final String API_URL = "http://localhost/wicustomer/insert";
+
+	private static final String TOKEN = "dummy-token";
+
+	@Mock
+	private MAccessTokenMapper mAccessTokenMapper;
+
+	@Spy
+	@InjectMocks
+	private SalesNaviCoopServiceImpl target;
+
+	@Rule
+	public MockitoRule mockito = MockitoJUnit.rule();
+
+	/**
+	 * @throws java.lang.Exception
+	 */
+	@BeforeClass
+	public static void setUpBeforeClass() throws Exception {
+	}
+
+	/**
+	 * @throws java.lang.Exception
+	 */
+	@AfterClass
+	public static void tearDownAfterClass() throws Exception {
+	}
+
+	/**
+	 * @throws java.lang.Exception
+	 */
+	@Before
+	public void setUp() throws Exception {
+		ReflectionTestUtils.setField(target, "wiCustomerSendUrl", API_URL);
+
+		MAccessToken accessToken = new MAccessToken();
+		accessToken.setAccesstoken(TOKEN);
+		when(mAccessTokenMapper.selectByTokentype("Bearer")).thenReturn(accessToken);
+	}
+
+	/**
+	 * @throws java.lang.Exception
+	 */
+	@After
+	public void tearDown() throws Exception {
+	}
+
+	/**
+	 * 正常系：路面店への送客（日付指定あり）
+	 *
+	 */
+	@Test
+	public void testSendWiECCData_001N() throws Exception {
+
+		// setup
+		WiEccForm form = createRoadsideStoreForm();
+		form.getQu().setSoukyakuschdate(LocalDateTime.of(2026, 12, 10, 10, 30, 0));
+
+		// Mock戻り値
+		String responseBody = createSuccessResponse("REQ001", false);
+
+		// Mock化
+		mockApi("200", responseBody);
+
+		// run the test
+		WiRenkeiResultBean result = target.sendWiECCData(form);
+
+		// assertion
+		Map<String, Object> expected = createRoadsideStoreExpected();
+		expected.put("event_visitDateTimeStatus", "01");
+		expected.put("event_startDateTime", "2026-12-10 10:30:00");
+
+		assertRequest(expected, captureRequest());
+		assertSuccessResult(result, "REQ001", responseBody, null);
+	}
+
+	/**
+	 * 正常系：路面店への送客（日付指定なし）
+	 *
+	 */
+	@Test
+	public void testSendWiECCData_002N() throws Exception {
+
+		//////////////////////////////////////////////////
+		// setup
+		//////////////////////////////////////////////////
+
+		WiEccForm form = createRoadsideStoreForm();
+		form.getQu().setSoukyakuschdate(null);
+
+		// Mock戻り値
+		String responseBody = createSuccessResponse("REQ002", true);
+
+		// Mock化
+		mockApi("200", responseBody);
+
+		// run the test
+		WiRenkeiResultBean result = target.sendWiECCData(form);
+
+		// assertion
+		Map<String, Object> expected = createRoadsideStoreExpected();
+		expected.put("event_visitDateTimeStatus", "02");
+		expected.put("event_startDateTime", "");
+
+		assertRequest(expected, captureRequest());
+		assertSuccessResult(result, "REQ002", responseBody, "testcampaignid0001");
+	}
+
+	/**
+	 * 正常系：WI店舗への情報連携
+	 * 
+	 */
+	@Test
+	public void testSendWiECCData_003N() throws Exception {
+
+		// setup
+		WiEccForm form = createWiStoreForm();
+
+		// Mock戻り値
+		String responseBody = createSuccessResponse("REQ003", true);
+
+		// Mock化
+		mockApi("200", responseBody);
+
+		// run the test
+		WiRenkeiResultBean result = target.sendWiECCData(form);
+
+		// assertion
+		assertRequest(createWiStoreExpected(), captureRequest());
+		assertSuccessResult(result, "REQ003", responseBody, "testcampaignid0001");
+	}
+
+	/**
+	 * 異常系：ステータス400、販社コード未設定のバリデーションエラー
+	 * 
+	 */
+	@Test
+	public void testSendWiECCData_004E() throws Exception {
+
+		// setup
+		WiEccForm form = createRoadsideStoreForm();
+		form.getQu().setSoukyakuschdate(LocalDateTime.of(2026, 12, 10, 10, 30, 0));
+
+		form.getQu().setHansyacd("");
+
+		// Mock戻り値
+		StringBuilder mockResponse = new StringBuilder();
+		mockResponse.append("{");
+		mockResponse.append("  \"errorCode\": \"INSERT_FAILURE\",");
+		mockResponse.append("  \"message\": \"インサートに失敗したレコードがあります。\",");
+		mockResponse.append("  \"successList\": [],");
+		mockResponse.append("  \"errorList\": [{");
+		mockResponse.append("    \"linkId\": \"SC00000000000001\",");
+		mockResponse.append("    \"errorCode\": \"VALIDATION_ERROR\",");
+		mockResponse.append("    \"message\": \"バリデーションエラーです。\",");
+		mockResponse.append("    \"invalidFields\": [");
+		mockResponse.append("      { \"field\": \"distributorCodeB\", \"message\": \"項目が空です。\" }");
+		mockResponse.append("    ]");
+		mockResponse.append("  }],");
+		mockResponse.append("  \"reqId\": \"REQ004\"");
+		mockResponse.append("}");
+
+		// Mock化
+		mockApi("400", mockResponse.toString());
+
+		//////////////////////////////////////////////////
+		// run the test
+		//////////////////////////////////////////////////
+
+		WiRenkeiResultBean result = target.sendWiECCData(form);
+
+		//////////////////////////////////////////////////
+		// assertion
+		//////////////////////////////////////////////////
+
+		captureRequest();
+
+		assertNotNull("戻り値がnullです", result);
+		assertEquals("HTTPステータスが不正です", "400", result.getHttpStatus());
+		assertEquals("連携ログが不正です", mockResponse.toString(), result.getRenkeilog());
+		assertEquals("エラーコードが不正です", "INSERT_FAILURE", result.getErrorCode());
+		assertEquals("メッセージが不正です", "インサートに失敗したレコードがあります。", result.getMessage());
+		assertEquals("reqIdが不正です", "REQ004", result.getReqId());
+		assertEmpty("successListが設定されています", result.getSuccessList());
+
+		assertNotNull("errorListがnullです", result.getErrorList());
+		assertEquals("errorListの件数が不正です", 1, result.getErrorList().size());
+
+		WiErrorElement error = result.getErrorList().get(0);
+		assertEquals("linkIdが不正です", "SC00000000000001", error.getLinkId());
+		assertEquals("明細のエラーコードが不正です", "VALIDATION_ERROR", error.getErrCode());
+		assertEquals("明細のメッセージが不正です", "バリデーションエラーです。", error.getMessage());
+
+		assertNotNull("invalidFieldsがnullです", error.getInvalidFields());
+		assertEquals("invalidFieldsの件数が不正です", 1, error.getInvalidFields().size());
+		assertEquals("項目名が不正です",
+				"distributorCodeB", error.getInvalidFields().get(0).getField());
+		assertEquals("項目のメッセージが不正です",
+				"項目が空です。", error.getInvalidFields().get(0).getMessage());
+	}
+
+	/**
+	 * 異常系：ステータス500のサーバーエラー
+	 * 
+	 */
+	@Test
+	public void testSendWiECCData_005E() throws Exception {
+
+		// setup
+		WiEccForm form = createWiStoreForm();
+
+		// Mock戻り値
+		StringBuilder mockResponse = new StringBuilder();
+		mockResponse.append("[{");
+		mockResponse.append("  \"errorCode\": \"APEX_ERROR\",");
+		mockResponse.append("  \"message\": \"System.NullPointerException: Attempt to de-reference a null object\"");
+		mockResponse.append("}]");
+
+		// Mock化
+		mockApi("500", mockResponse.toString());
+
+		// run the test
+		WiRenkeiResultBean result = target.sendWiECCData(form);
+
+		// assertion
+		captureRequest();
+
+		assertNotNull("戻り値がnullです", result);
+		assertEquals("HTTPステータスが不正です", "500", result.getHttpStatus());
+		assertEquals("連携ログが不正です", mockResponse.toString(), result.getRenkeilog());
+		assertEquals("エラーコードが不正です", "APEX_ERROR", result.getErrorCode());
+		assertEquals("メッセージが不正です",
+				"System.NullPointerException: Attempt to de-reference a null object", result.getMessage());
+		assertNull("reqIdが設定されています", result.getReqId());
+		assertEmpty("successListが設定されています", result.getSuccessList());
+		assertEmpty("errorListが設定されています", result.getErrorList());
+	}
+
+	// 検証の共通処理
+
+	private void mockApi(String status, String body) throws IOException {
+		doReturn(Arrays.asList(status, body)).when(target)
+				.executeSnaviApi(anyString(), anyString(), anyString(), anyBoolean(), anyInt());
+	}
+
+	// APIが1回呼ばれたことを確認し、送信したJSON（オブジェクト形式）を返す
+	private JsonNode captureRequest() throws IOException {
+		ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+		verify(target, times(1)).executeSnaviApi(
+				eq(API_URL), captor.capture(), eq(TOKEN), eq(false), eq(100000));
+
+		JsonNode root = new ObjectMapper().readTree(captor.getValue());
+		assertTrue("リクエストがオブジェクトではありません", root.isObject());
+		return root;
+	}
+
+	// リクエストの全項目を検証する
+	private void assertRequest(Map<String, Object> expected, JsonNode actual) {
+		assertEquals("リクエストの項目数が不正です", expected.size(), actual.size());
+
+		for (Map.Entry<String, Object> entry : expected.entrySet()) {
+			String key = entry.getKey();
+			JsonNode node = actual.get(key);
+			assertNotNull(key + "がありません", node);
+
+			if (entry.getValue() instanceof Boolean) {
+				assertTrue(key + "がbooleanではありません", node.isBoolean());
+				assertEquals(key + "が不正です", entry.getValue(), node.booleanValue());
+			} else {
+				assertTrue(key + "が文字列ではありません", node.isTextual());
+				assertEquals(key + "が不正です", entry.getValue(), node.textValue());
+			}
+		}
+	}
+
+	private void assertSuccessResult(WiRenkeiResultBean result, String reqId, String body,
+			String campaignId) {
+		assertNotNull("戻り値がnullです", result);
+		assertEquals("HTTPステータスが不正です", "200", result.getHttpStatus());
+		assertEquals("連携ログが不正です", body, result.getRenkeilog());
+		assertEquals("reqIdが不正です", reqId, result.getReqId());
+		assertNull("エラーコードが設定されています", result.getErrorCode());
+		assertEmpty("errorListが設定されています", result.getErrorList());
+
+		assertNotNull("successListがnullです", result.getSuccessList());
+		assertEquals("successListの件数が不正です", 1, result.getSuccessList().size());
+
+		WiSuccessElement success = result.getSuccessList().get(0);
+		assertEquals("linkIdが不正です", "SC00000000000001", success.getLinkId());
+		assertEquals("accountMergeIdが不正です", "testaccmergeid0001", success.getAccountMergeId());
+		assertEquals("accountIdが不正です", "testaccountid00001", success.getAccountId());
+		assertEquals("invocationInfoIdが不正です", "testinvinfoid00001", success.getInvocationInfoId());
+		assertEquals("eventIdが不正です", "testeventid0000001", success.getEventId());
+		assertEquals("campaignIdが不正です", campaignId, success.getCampaignId());
+	}
+
+	private void assertEmpty(String message, List<?> list) {
+		assertTrue(message, list == null || list.isEmpty());
+	}
+
+	// campaignIdは来店日時が未確定(02)の場合のみ返却される
+	private String createSuccessResponse(String reqId, boolean withCampaignId) {
+		StringBuilder sb = new StringBuilder();
+		sb.append("{");
+		sb.append("  \"reqId\": \"").append(reqId).append("\",");
+		sb.append("  \"successList\": [{");
+		sb.append("    \"linkId\": \"SC00000000000001\",");
+		sb.append("    \"accountMergeId\": \"testaccmergeid0001\",");
+		sb.append("    \"accountId\": \"testaccountid00001\",");
+		sb.append("    \"invocationInfoId\": \"testinvinfoid00001\",");
+		sb.append("    \"eventId\": \"testeventid0000001\"");
+		if (withCampaignId) {
+			sb.append("    ,\"campaignId\": \"testcampaignid0001\"");
+		}
+		sb.append("  }]");
+		sb.append("}");
+		return sb.toString();
+	}
+
+	// テストデータ（路面店への送客）
+
+	private WiEccForm createRoadsideStoreForm() {
+		TWiqu qu = createQu("1");
+		qu.setSoukyakutenpocd("002");
+
+		TWiqudetails details = createDetails();
+		details.setSex("1");
+		details.setRelationtenpocd("003");
+		details.setRaitencountkbn("02");
+		details.setWiundeliveredkbn("2");
+		details.setPurchaseplandatekbn("01");
+		details.setFamilymemo("家族情報テスト入力値");
+		details.setBothersmemo("今のクルマの不満テスト入力値");
+		details.setCompetitioncarmemo("競合車テスト入力値");
+		details.setExpectationsmemo("次のクルマへの期待値テスト入力値");
+		details.setHandovermemo("申し送り事項テスト入力値");
+		details.setBikomemo("備考テスト入力値");
+
+		// 1台目は車型のみ、2台目は車名のみ、3台目は車型のみ
+		TWiexistingcar car1 = createCar("2020", "202701", "ノート", null, "日産", "1", "01", "本人", "2");
+		TWiexistingcar car2 = createCar("2018", "202702", null, "セレナ", "日産", "2", "02", "その他", "4");
+		TWiexistingcar car3 = createCar("2015", "202703", "リーフ", null, "日産", "1", "03", "その他", "5");
+
+		WiEccForm form = new WiEccForm();
+		form.setQu(qu);
+		form.setDetails(details);
+		form.setExistingcarList(new ArrayList<>(Arrays.asList(car1, car2, car3)));
+		form.setSyasyuList(new ArrayList<>(Arrays.asList(
+				createSyasyu("アリア"), createSyasyu("サクラ"), createSyasyu("キックス"))));
+		form.setRaitenkikkakeList(new ArrayList<>(Arrays.asList(
+				createKikkake("23"), createKikkake("25"), createKikkake("30"))));
+		return form;
+	}
+
+	private Map<String, Object> createRoadsideStoreExpected() {
+		Map<String, Object> map = createCommonExpected();
+		map.put("accountMerge_sexy", "男性");
+
+		putThree(map, "invocationInfo_modelYear", "2020", "2018", "2015");
+		putThree(map, "invocationInfo_nextCarInspection", "202701", "202702", "202703");
+		putThree(map, "invocationInfo_retainCar", "ノート", "セレナ", "リーフ");
+		putThree(map, "invocationInfo_retainManufacturerCar", "日産", "日産", "日産");
+		putThree(map, "invocationInfo_targetCarType", "アリア", "サクラ", "キックス");
+
+		putKikkake(map, "passingByInterested", "passingTime", "nissanWebsite");
+
+		map.put("invocationInfo_associatedStoreCode", "003");
+		map.put("invocationInfo_visitCount", "2回目");
+		map.put("invocationInfo_hasNissanCar", "持っている");
+		map.put("invocationInfo_plannedPurchasePeriod", "1カ月以内");
+
+		putThree(map, "invocationInfo_newOrUsedCar", "新車", "中古車", "新車");
+
+		putUsage(map, 1, "Commute");
+		putUsage(map, 2, "Work");
+		putUsage(map, 3, "Shopping");
+
+		putThree(map, "invocationInfo_primaryDriver", "本人", "その他", "その他");
+		putThree(map, "invocationInfo_passengerCount", "2", "4", "5");
+
+		map.put("invocationInfo_familyInformation", "家族情報テスト入力値");
+		map.put("invocationInfo_currentVehicleIssues", "今のクルマの不満テスト入力値");
+		map.put("invocationInfo_competingCar", "競合車テスト入力値");
+		map.put("invocationInfo_nextVehicleExpectations", "次のクルマへの期待値テスト入力値");
+		map.put("invocationInfo_handoverNotes", "申し送り事項テスト入力値");
+		map.put("invocationInfo_additionalNotes", "備考テスト入力値");
+		return map;
+	}
+
+	// テストデータ（WI店舗への情報連携）
+
+	private WiEccForm createWiStoreForm() {
+		TWiqu qu = createQu("2");
+
+		TWiqudetails details = createDetails();
+		details.setSex("2");
+		details.setRaitencountkbn("01");
+		details.setWiundeliveredkbn("1");
+		details.setPurchaseplandatekbn("99");
+
+		TWiexistingcar car1 = createCar("2019", "202801", "デイズ", null, "日産", "2", "99", "本人", "1");
+
+		WiEccForm form = new WiEccForm();
+		form.setQu(qu);
+		form.setDetails(details);
+		form.setExistingcarList(new ArrayList<>(Arrays.asList(car1)));
+		form.setSyasyuList(new ArrayList<TWisyasyu>());
+		form.setRaitenkikkakeList(new ArrayList<>(Arrays.asList(createKikkake("99"))));
+		return form;
+	}
+
+	private Map<String, Object> createWiStoreExpected() {
+		Map<String, Object> map = createCommonExpected();
+		map.put("event_visitDateTimeStatus", "02");
+		map.put("event_startDateTime", "");
+		map.put("accountMerge_sexy", "女性");
+
+		putThree(map, "invocationInfo_modelYear", "2019", "", "");
+		putThree(map, "invocationInfo_nextCarInspection", "202801", "", "");
+		putThree(map, "invocationInfo_retainCar", "デイズ", "", "");
+		putThree(map, "invocationInfo_retainManufacturerCar", "日産", "", "");
+		putThree(map, "invocationInfo_targetCarType", "", "", "");
+
+		putKikkake(map, "noneOfTheAbove");
+
+		map.put("invocationInfo_associatedStoreCode", "");
+		map.put("invocationInfo_visitCount", "はじめて");
+		map.put("invocationInfo_hasNissanCar", "持っていない");
+		map.put("invocationInfo_plannedPurchasePeriod", "現在購入予定なし");
+
+		putThree(map, "invocationInfo_newOrUsedCar", "中古車", "", "");
+
+		putUsage(map, 1, "OtherPurposes");
+		putUsage(map, 2, null);
+		putUsage(map, 3, null);
+
+		putThree(map, "invocationInfo_primaryDriver", "本人", "", "");
+		putThree(map, "invocationInfo_passengerCount", "1", "", "");
+
+		map.put("invocationInfo_familyInformation", "");
+		map.put("invocationInfo_currentVehicleIssues", "");
+		map.put("invocationInfo_competingCar", "");
+		map.put("invocationInfo_nextVehicleExpectations", "");
+		map.put("invocationInfo_handoverNotes", "");
+		map.put("invocationInfo_additionalNotes", "");
+		return map;
+	}
+
+	// テストデータ（共通）
+
+	private TWiqu createQu(String wirenkeitype) {
+		TWiqu qu = new TWiqu();
+		qu.setWiqucd("00000000000001");
+		qu.setHansyacd("2600");
+		qu.setTenpocd("001"); // 来店店舗
+		qu.setWirenkeitype(wirenkeitype);
+		return qu;
+	}
+
+	private TWiqudetails createDetails() {
+		TWiqudetails details = new TWiqudetails();
+		details.setLastname("山田");
+		details.setFirstname("花子");
+		details.setLastnamekana("ヤマダ");
+		details.setFirstnamekana("ハナコ");
+		details.setMailaddress("mail@example.com");
+		details.setTelnumber("00-0000-0001");
+		details.setCelnumber("000-0000-0002");
+		details.setBirthday("19900115");
+		details.setPostalcd("1234567");
+		details.setAddress1("神奈川県");
+		details.setAddress2("横浜市");
+		details.setAddress3("1-1");
+		details.setAddresscode("14100");
+		return details;
+	}
+
+	// 2つのテストデータで共通の期待値 
+	private Map<String, Object> createCommonExpected() {
+		Map<String, Object> map = new LinkedHashMap<>();
+		map.put("linkId", "SC00000000000001");
+		map.put("distributorCodeB", "2600");
+		map.put("storeCodeJ", "001");
+		map.put("accountMerge_customerName", "山田 花子");
+		map.put("accountMerge_customerNameKana", "ヤマダ ハナコ");
+		map.put("accountMerge_emailAddress", "mail@example.com");
+		map.put("accountMerge_phone", "00-0000-0001");
+		map.put("accountMerge_otherPhone", "000-0000-0002");
+		map.put("accountMerge_birthdate", "1990-01-15");
+		map.put("accountMerge_zipUp3", "123");
+		map.put("accountMerge_zipDown4", "4567");
+		map.put("accountMerge_postCode", "123-4567");
+		map.put("accountMerge_address", "神奈川県横浜市1-1");
+		map.put("accountMerge_address1", "神奈川県");
+		map.put("accountMerge_address2", "横浜市");
+		map.put("accountMerge_address3", "1-1");
+		map.put("accountMerge_addressCode", "14100");
+		return map;
+	}
+
+	private TWiexistingcar createCar(String modelYear, String nextInspection, String carModelName,
+			String carName, String makerName, String newUsedKbn, String howToUseKbn,
+			String mainDriver, String passengers) {
+		TWiexistingcar car = new TWiexistingcar();
+		car.setModelyear(modelYear);
+		car.setNextinspection(nextInspection);
+		car.setCarmodelname(carModelName);
+		car.setCarname(carName);
+		car.setMakername(makerName);
+		car.setNewusedkbn(newUsedKbn);
+		car.setHowtousekbn(howToUseKbn);
+		car.setMaindriver(mainDriver);
+		car.setPassengersdriversnum(passengers);
+		return car;
+	}
+
+	private TWisyasyu createSyasyu(String label) {
+		TWisyasyu syasyu = new TWisyasyu();
+		syasyu.setWisyasyulabel(label);
+		return syasyu;
+	}
+
+	private TWiraitenkikkake createKikkake(String code) {
+		TWiraitenkikkake kikkake = new TWiraitenkikkake();
+		kikkake.setWiraitenkikkake(code);
+		return kikkake;
+	}
+
+	private void putThree(Map<String, Object> map, String prefix,
+			String value1, String value2, String value3) {
+		map.put(prefix + "1", value1);
+		map.put(prefix + "2", value2);
+		map.put(prefix + "3", value3);
+	}
+
+	// 来店きっかけ：指定した項目のみtrue
+	private void putKikkake(Map<String, Object> map, String... selected) {
+		List<String> selectedList = Arrays.asList(selected);
+		for (String name : new String[] { "passingByInterested", "staffApproach", "passingTime",
+				"researchCarInformation", "viewDisplayedCars", "childrenCanPlay",
+				"consideringPurchase", "nissanWebsite", "dealerWebsite", "instagram",
+				"noneOfTheAbove" }) {
+			map.put("invocationInfo_" + name, selectedList.contains(name));
+		}
+	}
+
+	// 用途：指定した項目のみtrue
+	private void putUsage(Map<String, Object> map, int carNo, String selected) {
+		for (String name : new String[] { "Commute", "Work", "Shopping", "Leisure",
+				"OtherPurposes" }) {
+			map.put("invocationInfo_car" + carNo + "UsedFor" + name, name.equals(selected));
+		}
+	}
 }
