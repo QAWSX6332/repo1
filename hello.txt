@@ -1,3 +1,371 @@
-// tokenをsessionに保存（SessionInterceptorの有効期限チェック用：yyyyMMddHHmmss）
-session.setAttribute("token",
-        new java.text.SimpleDateFormat("yyyyMMddHHmmss").format(new java.util.Date()));
+package jp.co.nissan.webapp.app.fnsp60;
+
+import java.text.ParseException;
+import java.util.List;
+
+import javax.inject.Inject;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.encrypt.TextEncryptor;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.SessionAttributes;
+import org.springframework.web.bind.support.SessionStatus;
+
+import jp.co.nissan.olcc01.domain.WiEccForm;
+import jp.co.nissan.olcc01.domain.model.TMycartenpo;
+import jp.co.nissan.olcc01.domain.model.WiKakuninBean;
+import jp.co.nissan.olcc01.domain.service.common.CarOutputBean;
+import jp.co.nissan.olcc01.domain.service.common.EccService;
+import jp.co.nissan.olcc01.domain.service.common.WiEccService;
+import jp.co.nissan.webapp.app.interceptor.NonAuth;
+
+@Controller
+@RequestMapping("FNSP60")
+@SessionAttributes(value = { "FNSP60Form" })
+public class FNSP60Controller {
+
+	
+	@Inject
+	WiEccService wiEccService;
+	@Inject
+	EccService eccService;
+
+	/** logger */
+	private static Logger logger = LoggerFactory.getLogger(FNSP60Controller.class);
+	
+	@ModelAttribute
+	public FNSP60Form setUpForm() {
+		FNSP60Form form = new FNSP60Form();
+		return form;
+	}
+	
+	/**
+	 * walk-in ユーザファーストビュー表示前処理
+	 */
+	@NonAuth
+	@RequestMapping(value = "displaySCSP6020")
+	public String displaySCSP6020(
+			FNSP60Form form, BindingResult result, Model model,
+			HttpServletRequest request, HttpServletResponse response,
+			SessionStatus sessionStatus) throws ParseException {
+
+		// リクエストとセッションをキャッシュから復元しないようにする
+		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+		response.setHeader("Pragma", "no-cache");
+		response.setHeader("Expires", "0");
+
+		//////////////////////////////////////////////////
+		// リクエストパラメータからフォームを作成する
+		//////////////////////////////////////////////////
+
+		FNSP60Form newForm = null;
+		
+		try {
+			
+			String encParam = request.getParameter("p");
+			WiEccForm decrypted = wiEccService.getDecryptedParameters(encParam);
+			newForm = new FNSP60Form();
+			org.springframework.beans.BeanUtils.copyProperties(decrypted, newForm);
+			// tokenをsessionに保存
+			request.getSession().setAttribute("token",
+					new java.text.SimpleDateFormat("yyyyMMddHHmmss").format(new java.util.Date()));
+		
+		} catch (IllegalArgumentException e) {
+			
+			// 2次元コードの有効期限切れ
+			logger.warn("token error due to 2D code expiration");
+			return "common/error/expiredTokenError";
+			
+		} catch (Exception e) {
+		
+			// パラメータ不正
+			logger.warn("a system error occurs due to an invalid parameter.");
+			return "common/error/systemError";
+			
+		}
+		
+		// 暗号化／復号化オブジェクトを生成
+		TextEncryptor encryptor = wiEccService.getEncryptor();
+		if (encryptor == null) {
+			// 生成できない場合はシステムエラー
+			logger.error("Failed to get encryptor");
+			return "common/error/systemError";
+		}
+		
+		String hansyacd = encryptor.encrypt(newForm.getHansyaCd());
+		
+		// お付き合いのある店舗リストをDBから取得してformに保存
+		List<TMycartenpo> tenpoList = wiEccService.getTenpoList(hansyacd);
+		newForm.setTenpoList(tenpoList);
+		
+		// 車種リストをDBから取得してformに保存
+		List<CarOutputBean> nissanCarList = eccService.getNissanCarList();
+		newForm.setCarList(nissanCarList);
+		
+		// 新しいフォームをモデルにセット
+		model.addAttribute("FNCC60Form", newForm);
+
+		// walk-in ユーザファーストビュー画面を表示
+		return "FNSP60/SCSP6020";
+	}
+	
+	/**
+	 * ご覧いただきありがとうございます画面表示前処理
+	 */
+	@NonAuth
+	@RequestMapping(value = "displaySCSP6020close")
+	public String displaySCSP6020close(
+			FNSP60Form form, BindingResult result, Model model,
+			HttpServletRequest request, HttpServletResponse response,
+			SessionStatus sessionStatus) throws ParseException {
+
+		// このままブラウザを閉じてスタッフにお伝えください画面へ
+		return "FNSP60/SCSP6020C";
+		
+	}
+	/**
+	 * walk-in 来店きっかけ画面遷移前処理 (同意して次へ押下時)
+	 */
+	@RequestMapping(value = "displaySCSP6030", method = RequestMethod.POST)
+	public String displaySCSP3030(
+			FNSP60Form form, BindingResult result, Model model,
+			HttpServletRequest request, HttpServletResponse response,
+			SessionStatus sessionStatus) throws ParseException {
+		
+		// リクエストとセッションをキャッシュから復元しないようにする
+		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+		response.setHeader("Pragma", "no-cache");
+		response.setHeader("Expires", "0");
+		
+		// セッション情報のチェック
+		if (StringUtils.isEmpty(form.getConsiderFlg())) {
+			// CAファーストビューを経由していない可能性があるのでリダイレクト
+			logger.error("Session does not has considerFlg.");
+			return "common/error/systemError";
+		}
+
+		// 暗号化／復号化オブジェクトを生成
+		TextEncryptor encryptor = wiEccService.getEncryptor();
+		if (encryptor == null) {
+			// 生成できない場合はシステムエラー
+			logger.error("Failed to get encryptor");
+			return "common/error/systemError";
+		}
+	
+		// 復号化
+		String hansyacd = encryptor.decrypt(form.getHansyaCd());
+		String tenpocd = encryptor.decrypt(form.getTenpoCd());
+		String jugyoincd = encryptor.decrypt(form.getJugyoincd());
+		
+		try {
+
+			// WIアンケートを新規作成してWIアンケートコードを取得
+			String wiqucd = wiEccService.createNewQuestionnaire(hansyacd, tenpocd, jugyoincd);
+			// WIアンケートコードを暗号化してフォームに保存
+			form.setWiqucd(encryptor.encrypt(wiqucd));
+			
+		} catch (Exception e) {
+			
+			// WIアンケートの新規作成に失敗
+			e.printStackTrace();
+			logger.error("failed to create WI questionnaire hansyacd={}, tenpocd={}", hansyacd, tenpocd);
+			return "common/error/systemError";
+			
+		}
+		
+		// walk-in 来店きっかけ画面を表示
+		return "FNSP60/SCSP6020";
+	
+	}
+	
+	/**
+	 * walk-in ご希望車種画面遷移前処理
+	 */
+	@RequestMapping(value = "displaySCSP6040", method = RequestMethod.POST)
+	public String displaySCSP6040(
+			FNSP60Form form, BindingResult result, Model model,
+			HttpServletRequest request, HttpServletResponse response,
+			SessionStatus sessionStatus) throws ParseException {
+
+		// リクエストとセッションをキャッシュから復元しないようにする
+		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+		response.setHeader("Pragma", "no-cache");
+		response.setHeader("Expires", "0");
+		
+		//---------------
+		// 入力チェック
+		//---------------
+
+		if (!wiEccService.checkWiRaitenkikkake(form)) {
+			return "common/error/systemError";
+		}
+		
+		//---------------
+		// DB保存
+		//---------------
+		
+		try {
+			
+			wiEccService.saveRaitenkikkake(form);
+			
+		} catch (Exception e) {
+			
+			logger.error("failed to save raitenkikkake");
+			return "common/error/systemError";
+			
+		}
+		
+		// walk-in ご希望車種画面を表示
+		return "FNSP60/SCSP6040";
+		
+	}
+	
+	/**
+	 * walk-in お客さま情報画面遷移前処理
+	 */
+	@RequestMapping(value = "displaySCSP6050")
+	public String displaySCSP6050(
+			FNSP60Form form, BindingResult result, Model model,
+			HttpServletRequest request, HttpServletResponse response,
+			SessionStatus sessionStatus) throws ParseException {
+
+		// リクエストとセッションをキャッシュから復元しないようにする
+		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+		response.setHeader("Pragma", "no-cache");
+		response.setHeader("Expires", "0");
+
+		//---------------
+		// 入力チェック
+		//---------------
+		
+		if (!wiEccService.checkWiSyasyu(form)) {
+			return "common/error/systemError";
+		}
+		
+		//---------------
+		// DB保存
+		//---------------
+		
+		try {
+			
+			wiEccService.saveSyasyu(form);
+			
+		} catch (Exception e) {
+			
+			logger.error("failed to save syasyu");
+			return "common/error/systemError";
+		
+		}
+
+		// walk-in お客さま情報画面を表示
+		return "FNSP60/SCSP6050";
+		
+	}
+	
+	/**
+	 * walk-in ご確認画面遷移前処理
+	 */
+	@RequestMapping(value = "displaySCSP6060", method = RequestMethod.POST)
+	public String displaySCSP6060(
+			FNSP60Form form, BindingResult result, Model model,
+			HttpServletRequest request, HttpServletResponse response,
+			SessionStatus sessionStatus) throws ParseException {
+		
+		// リクエストとセッションをキャッシュから復元しないようにする
+		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+		response.setHeader("Pragma", "no-cache");
+		response.setHeader("Expires", "0");
+		
+		//--------------------
+		// 入力チェック
+		//--------------------
+		
+		if (!wiEccService.checkWiCustomer(form)) {
+			return "common/error/systemError";
+		}
+
+		//--------------------
+		// DB保存
+		//--------------------
+		
+		try {
+			
+			wiEccService.saveOkyakusama(form);
+		
+		} catch (Exception e) {
+			
+			logger.warn("failed to save okyakusama");
+			return "common/error/systemError";
+			
+		}
+
+		//--------------------
+		// ご確認画面情報取得
+		//--------------------
+		
+		// 暗号化／復号化オブジェクトを生成
+		TextEncryptor encryptor = wiEccService.getEncryptor();
+		if (encryptor == null) {
+			// 生成できない場合はシステムエラー
+			logger.error("Failed to get encryptor");
+			return "common/error/systemError";
+		}
+		
+		// WIアンケートコードを復号化
+		String decWiqucd = encryptor.decrypt(form.getWiqucd());
+		// 確認画面用の情報を取得
+		WiKakuninBean kakunin = wiEccService.loadKakunin(decWiqucd);
+		// モデルにセット
+		model.addAttribute("wiKakunin", kakunin);
+
+		// walk-in ご確認画面を表示
+		return "FNSP60/SCSP6060";
+		
+	}
+	
+	/**
+	 * walk-in 完了画面遷移前処理
+	 */
+	@RequestMapping(value = "displaySCSP6070", method = RequestMethod.POST)
+	public String displaySCSP6070(
+			FNSP60Form form, BindingResult result, Model model,
+			HttpServletRequest request, HttpServletResponse response,
+			SessionStatus sessionStatus) throws ParseException {
+		
+		// リクエストとセッションをキャッシュから復元しないようにする
+		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+		response.setHeader("Pragma", "no-cache");
+		response.setHeader("Expires", "0");
+		
+		//--------------------
+		// DB保存
+		//--------------------
+
+		try {
+
+			// WIアンケ―ト保存
+			wiEccService.okyakusamaHozon(form);
+			
+		} catch (Exception e) {
+
+			logger.error("failed to update WI questionnaire status to answered");
+			return "common/error/systemError";
+
+		}
+
+		// walk-in 完了画面を表示
+		return "FNSP60/SCCC6070";
+		
+		
+	}
+	
+}
