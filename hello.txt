@@ -1,1885 +1,606 @@
-f// お客さま情報画面
-
-$(function() {
-	
-	// submitボタン2度押し防止フラグ解除
-	var isSubmitProcess = false;
-
-	$(window).on('pageshow', function(event) {
-		// bfcacheから復元された場合（ヒストリバックで戻った場合）
-		if (event.originalEvent && event.originalEvent.persisted) {
-			if (document.activeElement && document.activeElement !== document.body) {
-				document.activeElement.blur(); // 現在フォーカスされている要素からフォーカスを外す
-			}
-			// submitボタン2度押し防止フラグ解除(ヒストリバックの場合はtrueのままなので)
-			isSubmitProcess = false;
-			// formのactionを戻す
-			$('form').attr('action', appContextPath + '/FNSP30/displaySCSP3070');
-		}
-	});
-
-	// 戻るボタンが押された
-	$('#backBtn').on('click', function() {
-		// 処理中の場合は終了
-		if (isSubmitProcess) return false;
-		isSubmitProcess = true;
-		// 遷移先を変更
-		$('form').attr('action', appContextPath + '/FNSP30/displaySCSP3050');
-		$('form').submit();
-	});
-	
-	// 次へボタンが押された
-	$('#nextBtn').on('click', function() {
-		if (isSubmitProcess) return false; // 2度押し防止
-		isSubmitting = true;
-		if (isErr(true)) {
-			isSubmitting = false;
-			return false;
-		} else {
-			isSubmitting = false;
-			return true;
-		}
-	});
-	
-	///////////////////////////////////////////////
-	// ポップオーバーを初期化
-	///////////////////////////////////////////////
-
-	const lastNamePopover = createCustomPopover('lastName', '全角でご入力ください');
-	const firstNamePopover = createCustomPopover('firstName', '全角でご入力ください');
-	const lastNameKanaPopover = createCustomPopover('lastNameKana', '全角カナでご入力ください');
-	const firstNameKanaPopover = createCustomPopover('firstNameKana', '全角カナでご入力ください');
-	const postalCdPopover = createCustomPopover('postalCd', '半角数字でご入力ください');
-	const emailPopover = createCustomPopover('mailAddress', '半角でご入力ください');
-	const telNumberPopover = createCustomPopover('telNumber', '半角数字でご入力ください');
-	const celNumberPopover = createCustomPopover('celNumber', '半角数字でご入力ください');
-	
-	///////////////////////////////////////////////
-	// Swiperを初期化
-	///////////////////////////////////////////////
-
-	var swiper = new Swiper("#addressSwiper", {
-		mousewheel: true,
-		keyboard: {
-		  enabled: true,
-		},
-		navigation: {
-		  nextEl: ".swiper-button-next",
-		  prevEl: ".swiper-button-prev"
-		},
-		pagination: {
-			el: ".swiper-pagination",
-			type: "fraction",
-		}
-	});
-	
-	// スライド開始時にスライダーボタン非表示
-	swiper.on('slideChangeTransitionStart', function() {
-		$('.swiper-button-next, .swiper-button-prev').hide();
-	});
-
-	// スライド終了時にスライダーボタン再表示
-	swiper.on('slideChangeTransitionEnd', function() {
-		$('.swiper-button-next, .swiper-button-prev').show();
-	});
-	
-	///////////////////////////////////////////////
-	// 変数
-	///////////////////////////////////////////////
-
-	// メアド未入力でも進めるモードのフラグ (trueのときメアド未入力で進める
-	let isBackMode = false;
-	// 姓と名を分割するかどうか
-	let nemeSplit = $('#nameSplit').val();
-	// 基盤区分
-	let accountType = String($('#accountType').val());
-
-	///////////////////////////////////////////////
-	// モーダルの生成
-	///////////////////////////////////////////////
-
-	// 住所選択モーダルを生成
-	let addressModal = new bootstrap.Modal('#addressModal', {
-		backdrop: true,
-		keyboard: true,
-		focus: true
-	});
-	
-	// ダイアログが開くとき
-	$('#addressModal').on('shown.bs.modal', function(e) {
-		$('#addressSelectButton').trigger('focus'); // 選択ボタンにフォーカス
-	});
-
-	// ダイアログが閉じられるとき （ブラウザのログに警告が出るが避けられない）
-	$('#addressModal').on('hidden.bs.modal', function(e) {
-		$('#addressSearchButton').trigger('focus'); //もともとあった場所にフォーカスを戻す
-	});
-
-	// 住所が見つからないエラーメッセージのモーダルを生成
-	let addressNotFoundModal = new bootstrap.Modal('#addressNotFoundModal', {
-		backdrop: true,
-		keyboard: true,
-		focus: true
-	});
-
-	///////////////////////////////////////////////
-	// 年の配列を作成
-	///////////////////////////////////////////////
-
-	let yearArray = [];
-	yearArray.push({ id: '', name: '　' });
-	$('.barth-year').each(function() {
-		let value = $(this).data('value');
-		let label = $(this).data('label');
-		// value・labelのペアを追加
-		yearArray.push({ id: value, name: label });
-	});
-
-	///////////////////////////////////////////////
-	// 月の配列を作成
-	///////////////////////////////////////////////
-
-	let monthArray = [];
-	monthArray.push({ id: '', name: '　' });
-	$('.barth-month').each(function() {
-		let value = $(this).data('value');
-		let label = $(this).data('label');
-		// value・labelのペアを追加
-		monthArray.push({ id: value, name: label });
-	});
-
-	///////////////////////////////////////////////
-	// 日の配列を作成
-	///////////////////////////////////////////////
-
-	let dayArray = [];
-	dayArray.push({ id: '', name: '　' });
-	$('.barth-day').each(function() {
-		let value = $(this).data('value');
-		let label = $(this).data('label');
-		// value・labelのペアを追加
-		dayArray.push({ id: value, name: label });
-	});
-
-	///////////////////////////////////////////////
-	// 都道府県の配列を作成
-	///////////////////////////////////////////////
-
-	let prefectureArray = [];
-	prefectureArray.push({ id: '', name: '　' });
-	$('.prefecture').each(function() {
-		let value = $(this).data('value');
-		let label = $(this).data('label');
-		// value・labelのペアを追加
-		prefectureArray.push({ id: value, name: label });
-	});
-
-	///////////////////////////////////////////////
-	// メールドメインの配列を作成
-	///////////////////////////////////////////////
-
-	let maildomainArray = [];
-	$('.compayDomainCheckList').each(function() {
-		let label = $(this).data('label');
-		// labelを追加
-		maildomainArray.push(label);
-	});
-
-	///////////////////////////////////////////////
-	// Select (ドロップダウン) 生成
-	///////////////////////////////////////////////
-
-	// 生年月日(年)
-	let birthYearSelect = createTomSelect('#birthYear', yearArray, '----');
-	birthYearSelect.control_input.setAttribute('readonly', 'readonly');
-	// 生年月日(月)
-	let birthMonthSelect = createTomSelect('#birthMonth', monthArray, '--');
-	birthMonthSelect.control_input.setAttribute('readonly', 'readonly');
-	// 生年月日(日)
-	let birthDaySelect = createTomSelect('#birthDay', dayArray, '--');
-	birthDaySelect.control_input.setAttribute('readonly', 'readonly');
-	// 都道府県
-	let prefectureSelect = createTomSelect('#prefecture', prefectureArray, '----', 'prefectureLabel', true);
-	
-	///////////////////////////////////////////////
-	// Select (ドロップダウン) 値セット
-	///////////////////////////////////////////////
-	
-	// 生年月日(年)
-	birthYearSelect.setValue($('#birthYearHidden').val());
-	// 初期表示時に前回まで選択されていた値を復元する
-	birthMonthSelect.setValue($('#birthMonthHidden').val());
-	// 初期表示時に前回まで選択されていた値を復元する
-	birthDaySelect.setValue($('#birthDayHidden').val());
-	// 初期表示時に前回まで選択されていた値を復元する
-	prefectureSelect.setValue($('#prefectureHidden').val());
-
-	// 	生年月日(年)を開くとき値が未選択なら自動で1970年にフォーカスする
-	birthYearSelect.on('dropdown_open', function() {
-		if (!birthYearSelect.getValue()) {
-			let optionEl = birthYearSelect.getOption("1970");
-			if (optionEl) {
-				setTimeout(() => {
-					birthYearSelect.setActiveOption(optionEl);
-				}, 0);
-			}
-		}
-	});
-
-	///////////////////////////////////////////////
-	// その他起動時の処理
-	///////////////////////////////////////////////
-
-	isErr(false); // 起動時の入力チェック
-
-	/**
-	 * In
-	 *  mode : true : 次へボタン押下時、 false : 起動時
-	 * Out
-	 *  true : エラーあり、false : エラーなし
-	 */
-	function isErr(mode) {
-		
-		// 最初にエラーが発生した項目
-		let errItem = null;
-		
-		// 各要素のチェック
-		if (accountType === '1' || nemeSplit === 'yes') {
-			
-			if (!mode && $('#lastName').val()) {
-				validLastName();
-			} else if (mode) {
-				if (validLastName()) {
-					if (!errItem) {
-						errItem = 'nameLabel';
-						scroll(errItem);
-					}
-				}
-			}
-			
-			if (!mode && $('#firstName').val()) {
-				validFirstName();
-			} else if (mode) {
-				if (validFirstName()) {
-					if (!errItem) {
-						errItem = 'nameLabel';
-						scroll(errItem);
-					}
-				}
-			}
-			
-			if (!mode && $('#lastNameKana').val()) {
-				validLastNameKana();
-			} else if (mode) {
-				if (validLastNameKana()) {
-					if (!errItem) {
-						errItem = 'nameKanaLabel';
-						scroll(errItem);
-					}
-				}
-			} 
-			
-			if (!mode && $('#firstNameKana').val()) {
-				validFirstNameKana();
-			} else if (mode) {
-				if (validFirstNameKana()) {
-					if (!errItem) {
-						errItem = 'nameKanaLabel';
-						scroll(errItem);
-					}
-				}
-			}
-			
-		} else {
-			
-			if (!mode && $('#lastName').val()) {
-				validLastName();
-			} else if (mode) {
-				if (validLastName()) {
-					if (!errItem) {
-						errItem = 'nameLabel';
-						scroll(errItem);
-					}
-				}
-			}
-			
-			if (!mode && $('#lastNameKana').val()) {
-				validLastNameKana();
-			} else if (mode) {
-				if (validLastNameKana()) {
-					if (!errItem) {
-						errItem = 'nameKanaLabel';
-						scroll(errItem);
-					}
-				}
-			}
-			
-		}
-		
-		if (!mode && birthYearSelect.getValue()) {
-			validBirthYear();
-		} else if (mode) {
-			if (validBirthYear()) {
-				if (!errItem) {
-					errItem = 'birthDayLabel';
-					scroll(errItem);
-				}
-			}
-		}
-		
-		if (!mode && birthMonthSelect.getValue()) {
-			validBirthMonth();
-		} else if (mode) {
-			if (validBirthMonth()) {
-				if (!errItem) {
-					errItem = 'birthDayLabel';
-					scroll(errItem);
-				}
-			}
-		}
-		
-		if (!mode && birthDaySelect.getValue()) {
-			validBirthDay();
-		} else if (mode) {
-			if (validBirthDay()) {
-				if (!errItem) {
-					errItem = 'birthDayLabel';
-					scroll(errItem);
-				}
-			}
-		}
-
-		if (!mode && $('#postalCd').val()) {
-			if (validPostalCd() == false) {
-				// 有効ならボタンを活性化
-				$('#addressSearchButton').prop('disabled', false);
-			} else {
-				// 無効ならボタンを非活性
-				$('#addressSearchButton').prop('disabled', true);
-			}
-		} else if (mode) {
-			if (validPostalCd()) {
-				if (!errItem) {
-					errItem = 'postalCdLabel';
-				}
-			}
-		}
-		
-		if (accountType === '1') {
-			
-//			if (!mode && prefectureSelect.getValue()) {
-//				validPrefecture();
-//			} else if (mode) {
-//				if (validPrefecture()) {
-//					if (!errItem) {
-//						errItem = 'prefectureLabel';
-//					}
-//				}
-//			}
-			
-			if (!mode && $('#address1').val()) {
-				validAddress1();
-			} else if (mode) {
-				if (validAddress1()) {
-					if (!errItem) {
-						errItem = 'address1Label';
-					}
-				}
-			}
-			
-			if (!mode && $('#address2').val()) {
-				validAddress2();
-			} else if (mode) {
-				if (validAddress2()) {
-					if (!errItem) {
-						errItem = 'address2Label';
-					}
-				}
-			}
-			
-			if (!mode && $('#address3').val()) {
-				validAddress3();
-			} else if (mode) {
-				if (validAddress3()) {
-					if (!errItem) {
-						errItem = 'address3Label';
-					}
-				}
-			}
-			
-		} else {
-			
-			if (!mode && prefectureSelect.getValue()) {
-				validPrefecture();
-			} else if (mode) {
-				if (validPrefecture()) {
-					if (!errItem) {
-						errItem = 'prefectureLabel';
-					}
-				}
-			}
-			
-			if (!mode && $('#city').val()) {
-				validCity();
-			} else if (mode) {
-				if (validCity()) {
-					if (!errItem) {
-						errItem = 'cityLabel';
-					}
-				}
-			}
-			
-			if (!mode && $('#apartment').val()) {
-				validApartment();
-			} else if (mode) {
-				if (validApartment()) {
-					if (!errItem) {
-						errItem = 'apartmentLabel';
-					}
-				}
-			}	
-		}
-		
-		if (!mode && $('#mailAddress').val()) {
-			validMailAddress();
-		} else if (mode) {
-			if (validMailAddress()) {
-				if (!errItem) {
-					errItem = 'mailAddressLabel';
-				}
-			}
-		}
-		
-		if (mode) {
-			if (!$('#telNumber').val() && !$('#celNumber').val()) {
-				// 電話番号と携帯電話番号の両方が未入力ならエラーにする
-				 validCelNumber(); // エラー状態にする
-				 validTelNumber(); // エラー状態にする
-				if (!errItem) {
-					errItem = 'denwaLabel';
-				}
-			} else {
-				if ($('#celNumber').val() && validCelNumber()) {
-					if (!errItem) {
-						errItem = 'denwaLabel';
-					}
-				}
-				if ($('#telNumber').val() && validTelNumber()) {
-					if (!errItem) {
-						errItem = 'denwaLabel';
-					}
-				}
-			}
-		}
-		
-		if (!mode && $('#celNumber').val()) {
-			validCelNumber();
-		}
-		 
-		if (!mode && $('#telNumber').val()) {
-			validTelNumber();
-		}
-		
-		if (checkTelCelNumber()) {
-			// エラーの場合
-			// 次へボタン押下時の場合でエラーなら
-			// この項目がエラー
-			if (mode) {
-				if (!errItem) {
-					errItem = "denwaLabel";
-				}
-			}
-			
-		}
-		
-		// エラー項目にスクロール
-		if (mode && errItem) {
-			scroll(errItem);
-		}
-		
-		if (errItem) {
-			return true; // 入力エラーあり
-		} else {
-			return false; // 入力エラーなし
-		}
-	
-	}
-
-	///////////////////////////////////////////////
-	// お名前 姓
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#lastName').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#lastName').val($.trimAll($('#lastName').val()));
-		$('#lastNameKana').val($.trimAll($('#lastNameKana').val()));
-		validLastName();
-		validLastNameKana();
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validLastName() {
-		let val = $('#lastName').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#lastName').attr("maxlength"));
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '必須入力です';
-		} else if ($.isName(val) === false) {
-			isErr = true;
-			errMsg = '漢字、かな（カナ）、アルファベットでご入力ください';
-		} else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'lastName', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#lastNameErrorIcon').on('click', function() {
-		$('#lastName').val('').removeClass('is-invalid');
-		$('#lastNameErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#lastName').on('focus', function() {
-		afterfocus('lastName');
-	})
-
-	// フリガナ自動入力
-	$.fn.autoKana('#lastName', '#lastNameKana', {
-		katakana: true
-	});
-
-	// autokana で自動入力されると maxlength の文字数を超える文字が自動入力される場合があるので
-	// maxlegnth の文字数を超えた分を削除する
-	$("#lastName").on("keyup", function() {
-		delStringExceedingMaxlength("#lastNameKana");
-	});
-
-	///////////////////////////////////////////////
-	// お名前 名
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#firstName').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#firstName').val($.trimAll($('#firstName').val()));
-		$('#firstNameKana').val($.trimAll($('#firstNameKana').val()));
-		validFirstName();
-		validFirstNameKana();
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validFirstName() {
-		let val = $('#firstName').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#firstName').attr("maxlength"));
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '必須入力です';
-		} else if ($.isName(val) === false) {
-			isErr = true;
-			errMsg = '漢字、かな（カナ）、アルファベットでご入力ください';
-		}　else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'firstName', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#firstNameErrorIcon').on('click', function() {
-		$('#firstName').val('').removeClass('is-invalid');
-		$('#firstNameErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#firstName').on('focus', function() {
-		afterfocus('firstName');
-	})
-
-	// フリガナ自動入力
-	$.fn.autoKana('#firstName', '#firstNameKana', {
-		katakana: true
-	});
-
-	// autokana で自動入力されると maxlength の文字数を超える文字が自動入力される場合があるので
-	// maxlegnth の文字数を超えた分を削除する
-	$("#firstName").on("keyup", function() {
-		delStringExceedingMaxlength("#firstNameKana");
-	});
-
-	///////////////////////////////////////////////
-	// フリガナ セイ
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#lastNameKana').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#lastNameKana').val($.trimAll($('#lastNameKana').val()));
-		validLastNameKana();
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validLastNameKana() {
-		let val = $('#lastNameKana').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#lastNameKana').attr("maxlength"));
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '必須入力です';
-		} else if ($.isZenkakuKatakana(val) === false) {
-			isErr = true;
-			errMsg = '全角カタカナでご入力ください';
-		} else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'lastNameKana', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#lastNameKanaErrorIcon').on('click', function() {
-		$('#lastNameKana').val('').removeClass('is-invalid');
-		$('#lastNameKanaErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#lastNameKana').on('focus', function() {
-		afterfocus('lastNameKana');
-	})
-
-	///////////////////////////////////////////////
-	// フリガナ メイ
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#firstNameKana').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#firstNameKana').val($.trimAll($('#firstNameKana').val()));
-		validFirstNameKana();
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validFirstNameKana() {
-		let val = $('#firstNameKana').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#firstNameKana').attr("maxlength"));
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '必須入力です';
-		} else if ($.isZenkakuKatakana(val) === false) {
-			isErr = true;
-			errMsg = '全角カタカナでご入力ください';
-		} else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'firstNameKana', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#firstNameKanaErrorIcon').on('click', function() {
-		$('#firstNameKana').val('').removeClass('is-invalid');
-		$('#firstNameKanaErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#firstNameKana').on('focus', function() {
-		afterfocus('firstNameKana');
-	})
-
-	///////////////////////////////////////////////
-	// 生年月日 年
-	///////////////////////////////////////////////
-
-	// 値が変更されたらバリデーションチェック
-	birthYearSelect.on('change', function() {
-		validBirthYear();
-	})
-	
-	// フォーカスアウト
-	birthYearSelect.on('blur', function() {
-		$('#birthYear').next().find('.ts-arrow').hide(0);
-		if (validBirthYear() === false) {
-			formSetDay();
-		}
-//		toggleNextBtn();
-	})
-	
-	// バリデーションチェック
-	function validBirthYear() {
-		let val = birthYearSelect.getValue();
-		let isErr = false;
-		let errMsg = '';
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '選択してください';
-		}
-		$('#birthYear').next().find('.ts-arrow').hide(0);
-		afterValidation(isErr, 'birthYear', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#birthYearErrorIcon').on('click', function() {
-		$('#birthYear').removeClass('is-invalid');
-		$('#birthYearErrorIcon').hide();
-		birthYearSelect.focus();
-	})
-
-	// フォーカスイン
-	birthYearSelect.on('focus', function() {
-		afterfocus('birthYear');
-		$('#birthYear').next().find('.ts-arrow').show(0);
-	})
-
-	///////////////////////////////////////////////
-	// 生年月日 月
-	///////////////////////////////////////////////
-
-	// 値が変更されたらバリデーションチェック
-	birthMonthSelect.on('change', function() {
-		validBirthMonth();
-	})
-
-	// フォーカスアウト
-	birthMonthSelect.on('blur', function() {
-		$('#birthMonth').next().find('.ts-arrow').hide(0);
-		if (validBirthMonth() === false) {
-			formSetDay();
-		}
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validBirthMonth() {
-		let val = birthMonthSelect.getValue();
-		let isErr = false;
-		let errMsg = '';
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '選択してください';
-		}
-		$('#birthMonth').next().find('.ts-arrow').hide(0);
-		afterValidation(isErr, 'birthMonth', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#birthMonthErrorIcon').on('click', function() {
-		$('#birthMonth').removeClass('is-invalid');
-		$('#birthMonthErrorIcon').hide();
-		birthMonthSelect.focus();
-	})
-
-	// フォーカスイン
-	birthMonthSelect.on('focus', function() {
-		afterfocus('birthMonth');
-		$('#birthMonth').next().find('.ts-arrow').show(0);
-	})
-
-	///////////////////////////////////////////////
-	// 生年月日 日
-	///////////////////////////////////////////////
-
-	// 値が変更されたらバリデーションチェック
-	birthDaySelect.on('change', function() {
-		validBirthDay();
-	})
-
-	// フォーカスアウト
-	birthDaySelect.on('blur', function() {
-		$('#birthDay').next().find('.ts-arrow').hide(0);
-		validBirthDay();
-//		toggleNextBtn();
-	})
-	
-	// バリデーションチェック
-	function validBirthDay() {
-		let val = birthDaySelect.getValue();
-		let isErr = false;
-		let errMsg = '';
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '選択してください';
-		}
-		$('#birthDay').next().find('.ts-arrow').hide(0);
-		afterValidation(isErr, 'birthDay', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#birthDayErrorIcon').on('click', function() {
-		$('#birthDay').removeClass('is-invalid');
-		$('#birthDayErrorIcon').hide();
-		birthDaySelect.focus();
-	})
-
-	// フォーカスイン
-	birthDaySelect.on('focus', function() {
-		afterfocus('birthDay');
-		$('#birthDay').next().find('.ts-arrow').show(0);
-	})
-
-	///////////////////////////////////////////////
-	// 性別
-	///////////////////////////////////////////////
-
-	// 画面起動時 性別 選択されているラジオボタンが所属するパネルにselectedを付ける
-	$('.sex-box').each(function() {
-		let $area = $(this);
-		let $radio = $area.find('.sex-radio');
-		if ($radio.is(':checked')) {
-			$area.addClass('selected');
-			// チェックマークを表示
-			$('#sexSuccessIcon').show();
-		}
-//		toggleNextBtn();
-	});
-
-	// クリックしたエリアを選択状態に
-	$('.sex-box').on('click', function() {
-		// すべてのエリアから選択クラスを除去
-		$('.sex-box').removeClass('selected');
-		// クリックされたエリアにクラスを付与
-		$(this).addClass('selected');
-		// 中のラジオボタンをチェック
-		$(this).find('.sex-radio').prop('checked', true);
-		// イベントを発生させる
-		$(this).find('.sex-radio').trigger('change');
-		// チェックマークを表示
-		$('#sexSuccessIcon').show();
-//		toggleNextBtn();
-	});
-
-	///////////////////////////////////////////////
-	// 郵便番号
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してさらに全角を半角に変換してバリデーションチェック
-	$('#postalCd').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#postalCd').val($.trimAll($('#postalCd').val()));
-		// 全角を半角に変換
-		let val = $(this).val();
-		val = val.replace(/[０-９]/g, function(s) {
-			return String.fromCharCode(s.charCodeAt(0) - 0xFEE0)
-		});
-		$(this).val(val);
-		if (validPostalCd() == false) {
-			// 有効ならボタンを活性化
-			$('#addressSearchButton').prop('disabled', false);
-		} else {
-			// 無効ならボタンを非活性
-			$('#addressSearchButton').prop('disabled', true);
-		}
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック (flgがundefinedかnullのときアイコンやメッセージを表示する)
-	function validPostalCd(flg) {
-		let val = $('#postalCd').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#postalCd').attr("maxlength"));
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '必須入力です';
-		} else if ($.isHankakuSuji(val) === false) {
-			isErr = true;
-			errMsg = '7桁の数字でご入力ください（ハイフン不要）';
-		} else if ($.isMaxDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = '7桁の数字でご入力ください（ハイフン不要）';
-		}
-		if (!flg) {
-			afterValidation(isErr, 'postalCd', errMsg);
-		}
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#postalCdErrorIcon').on('click', function() {
-		$('#postalCd').val('').removeClass('is-invalid');
-		$('#postalCdErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#postalCd').on('focus', function() {
-		afterfocus('postalCd');
-	})
-
-	// 郵便番号が入力されるたびに住所検索ボタンを活性または非活性にする
-	$('#postalCd').on('input', function() {
-		if (validPostalCd(true) == false) {
-			// 有効ならボタンを活性化
-			$('#addressSearchButton').prop('disabled', false);
-		} else {
-			// 無効ならボタンを非活性
-			$('#addressSearchButton').prop('disabled', true);
-		}
-	});
-
-	///////////////////////////////////////////////
-	// 市区群町村 ( 本基盤の場合 )
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#address1').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#address1').val($.trimAll($('#address1').val()));
-		validAddress1();
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validAddress1() {
-		let val = $('#address1').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#address1').attr("maxlength"));
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '必須入力です';
-		} else if ($.isCyonCyon(val) === false) {
-			isErr = true;
-			errMsg = '「\",\"」この文字並びは入力できません';
-		} else if ($.isYenSign(val) === false) {
-			isErr = true;
-			errMsg = '「\\」は入力できません';
-		} else if ($.isTab(val) === false) {
-			isErr = true;
-			errMsg = 'Tabコードは入力できません';
-		} else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'address1', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#address1ErrorIcon').on('click', function() {
-		$('#address1').val('').removeClass('is-invalid');
-		$('#address1ErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#address1').on('focus', function() {
-		afterfocus('address1');
-	})
-
-	///////////////////////////////////////////////
-	// 番地 ( 本基盤の場合 )
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#address2').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#address2').val($.trimAll($('#address2').val()));
-		validAddress2();
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validAddress2() {
-		let val = $('#address2').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#address2').attr("maxlength"));
-		if ($.isCyonCyon(val) === false) {
-			isErr = true;
-			errMsg = '「\",\"」この文字並びは入力できません';
-		} else if ($.isYenSign(val) === false) {
-			isErr = true;
-			errMsg = '「\\」は入力できません';
-		} else if ($.isTab(val) === false) {
-			isErr = true;
-			errMsg = 'Tabコードは入力できません';
-		} else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'address2', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#address2ErrorIcon').on('click', function() {
-		$('#address2').val('').removeClass('is-invalid');
-		$('#address2ErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#address2').on('focus', function() {
-		afterfocus('address2');
-	})
-
-	///////////////////////////////////////////////
-	// マンション・アパート名、号室 ( 本基盤の場合 )
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#address3').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#address3').val($.trimAll($('#address3').val()));
-		if ($('#address3').val()) {
-			validAddress3();
-		}
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validAddress3() {
-		let val = $('#address3').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#address3').attr("maxlength"));
-		if ($.isCyonCyon(val) === false) {
-			isErr = true;
-			errMsg = '「\",\"」この文字並びは入力できません';
-		} else if ($.isYenSign(val) === false) {
-			isErr = true;
-			errMsg = '「\\」は入力できません';
-		} else if ($.isTab(val) === false) {
-			isErr = true;
-			errMsg = 'Tabコードは入力できません';
-		} else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'address3', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#address3ErrorIcon').on('click', function() {
-		$('#address3').val('').removeClass('is-invalid');
-		$('#address3ErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#address3').on('focus', function() {
-		afterfocus('address3');
-	})
-
-	///////////////////////////////////////////////
-	// 都道府県 ( 本基盤以外の場合 )
-	///////////////////////////////////////////////
-	
-	// 値が変更された
-	prefectureSelect.on('change', function() {
-		validPrefecture();
-	});
-	
-	// フォーカスアウト
-	prefectureSelect.on('blur', function() {
-		$('#prefecture').next().find('.ts-arrow').hide(0);
-		validPrefecture();
-//		toggleNextBtn();
-	})
-	
-	// バリデーションチェック
-	function validPrefecture() {
-		let val = prefectureSelect.getValue();
-		let isErr = false;
-		let errMsg = '';
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '選択してください';
-		}
-		$('#prefecture').next().find('.ts-arrow').hide(0);
-		afterValidation(isErr, 'prefecture', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#prefectureErrorIcon').on('click', function() {
-		$('#prefecture').removeClass('is-invalid');
-		$('#prefectureErrorIcon').hide();
-		prefectureSelect.focus();
-	})
-
-	// フォーカスイン
-	prefectureSelect.on('focus', function() {
-		afterfocus('prefecture');
-		$('#prefecture').next().find('.ts-arrow').show(0);
-	})
-
-	///////////////////////////////////////////////
-	// 市区群町村　番地 ( 本基盤以外の場合 )
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#city').focusout(function(e) {
-		// 先頭の空白を自動削除
-		$('#city').val($.trimLeftAll($('#city').val()));
-		validCity();
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validCity() {
-		let val = $('#city').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#city').attr("maxlength"));
-		if ($.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '必須入力です';
-		} else if ($.isCyonCyon(val) === false) {
-			isErr = true;
-			errMsg = '「\",\"」この文字並びは入力できません';
-		} else if ($.isYenSign(val) === false) {
-			isErr = true;
-			errMsg = '「\\」は入力できません';
-		} else if ($.isTab(val) === false) {
-			isErr = true;
-			errMsg = 'Tabコードは入力できません'
-		} else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'city', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#cityErrorIcon').on('click', function() {
-		$('#city').val('').removeClass('is-invalid');
-		$('#cityErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#city').on('focus', function() {
-		afterfocus('city');
-	})
-
-	///////////////////////////////////////////////
-	// マンション・アパート名、号室 ( 本基盤以外の場合 )
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#apartment').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#apartment').val($.trimRightAll($('#apartment').val()));
-		if ($('#apartment').val()) {
-			validApartment();
-		}
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validApartment() {
-		let val = $('#apartment').val();
-		let isErr = false;
-		let errMsg = false;
-		let maxlength = Number($('#apartment').attr("maxlength"));
-		if ($.isCyonCyon(val) === false) {
-			isErr = true;
-			errMsg = '「\",\"」この文字並びは入力できません';
-		} else if ($.isYenSign(val) === false) {
-			isErr = true;
-			errMsg = '「\\」は入力できません';
-		} else if ($.isTab(val) === false) {
-			isErr = true;
-			errMsg = 'Tabコードは入力できません';
-		} else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'apartment', errMsg);
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#apartmentErrorIcon').on('click', function() {
-		$('#apartment').val('').removeClass('is-invalid');
-		$('#apartmentErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#apartment').on('focus', function() {
-		afterfocus('apartment');
-	})
-
-	///////////////////////////////////////////////
-	// メールアドレス
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#mailAddress').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#mailAddress').val($.trimAll($('#mailAddress').val()));
-		validMailAddress();
-//		toggleNextBtn();
-	})
-
-	// バリデーションチェック
-	function validMailAddress() {
-		let val = $('#mailAddress').val();
-		let isErr = false;
-		let errMsg = '';
-		let maxlength = Number($('#mailAddress').attr("maxlength"));
-		if (!isBackMode && $.isBlank(val) === true) {
-			isErr = true;
-			errMsg = '必須入力です';
-		} else if ($.isCyonCyon(val) === false) {
-			isErr = true;
-			errMsg = '「\",\"」この文字並びは入力できません';
-		} else if ($.isYenSign(val) === false) {
-			isErr = true;
-			errMsg = '「\\」は入力できません';
-		} else if ($.isTab(val) === false) {
-			isErr = true;
-			errMsg = 'Tabコードは入力できません';
-		} else if ($.isEmail(val) === false) {
-			isErr = true;
-			errMsg = 'メールアドレスの形式が不正です';
-		} else if (val && compayDomainCheck(val) === false) {
-			isErr = true;
-			errMsg = '使用できないドメインが入力されています';
-		} else if ($.isDigit(maxlength, val) === false) {
-			isErr = true;
-			errMsg = maxlength + '桁以内でご入力ください';
-		}
-		afterValidation(isErr, 'mailAddress', errMsg);
-
-		if (isErr) {
-			// バリデーションエラー
-			$('#emailCorrect').val(); // 確認欄をクリアする
-		} else {
-			// 正常
-			$('#emailCorrect').val(val); // 確認欄に転記する
-		}
-
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#mailAddresslErrorIcon').on('click', function() {
-		$('#mailAddress').val('').removeClass('is-invalid');
-		$('#mailAddressErrorIcon').hide();
-		if (isBackMode) {
-//			toggleNextBtn();
-		}
-	})
-
-	// フォーカスイン
-	$('#mailAddress').on('focus', function() {
-		afterfocus('mailAddress');
-	})
-
-	// メールドメインチェック （使用不可のドメインかどうかをチェック）
-	function compayDomainCheck(email) {
-		let domain = null;
-		try {
-			// 「@」で分割して、後ろ側（ドメイン部分）を取得
-			domain = email.split("@")[1];
-		} catch (e) {
-			return false;
-		}
-		let upperMail = domain.toUpperCase(); // 全て大文字にする
-		// 配列に含まれているか判定
-		let exists = maildomainArray.includes(upperMail);
-		if (exists) {
-			return false; // 存在している（エラー）
-		} else {
-			return true; // 存在しない
-		}
-	}
-
-	///////////////////////////////////////////////
-	// メール配信希望
-	///////////////////////////////////////////////
-
-	// 画面起動時 メール配信希望 選択されているラジオボタンが所属するパネルにselectedを付ける
-	$('.emailtaioukbn-box').each(function() {
-		let $area = $(this);
-		let $radio = $area.find('.emailtaioukbn-radio');
-		if ($radio.is(':checked')) {
-			$area.addClass('selected');
-			// チェックマークを表示
-			$('#emailtaioukbnSuccessIcon').show(0);
-		}
-//		toggleNextBtn();
-	});
-
-	// クリックしたエリアを選択状態に
-	$('.emailtaioukbn-box').on('click', function() {
-		// すべてのエリアから選択クラスを除去
-		$('.emailtaioukbn-box').removeClass('selected');
-		// クリックされたエリアにクラスを付与
-		$(this).addClass('selected');
-		// 中のラジオボタンをチェック
-		$(this).find('.emailtaioukbn-radio').prop('checked', true);
-		// イベントを発生させる
-		$(this).find('.emailtaioukbn-radio').trigger('change');
-		// チェックマークを表示
-		$('#emailtaioukbnSuccessIcon').show(0);
-//		toggleNextBtn();
-	});
-
-	///////////////////////////////////////////////
-	// 電話番号 自宅
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#telNumber').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#telNumber').val($.trimAll($('#telNumber').val()));
-		// 全角を半角に変換
-		let val = $(this).val();
-		val = val.replace(/[０-９]/g, function(s) {
-			return String.fromCharCode(s.charCodeAt(0) - 0xFEE0)
-		});
-		$(this).val(val);
-		if ($('#telNumber').val()) {
-			validTelNumber();
-		}
-		checkTelCelNumber();
-	})
-	
-	// 入力されるたびにバリデーションチェック
-	$('#telNumber').on('input', function() {
-		if ($('#telNumber').val()) {
-			if(!validTelNumber(true)) {
-				// 正常
-				$('#telNumber').removeClass('is-invalid'); // バリデーションエラーを解除
-				$('#telNumberInputError').text(''); // エラーメッセージをクリア
-				$('#telNumberErrorIcon').hide(); // エラーアイコンを非表示
-				$('#telNumberSuccessIcon').show(); // 正常アイコンを表示
-				$('#telNumber').addClass('is-valid'); // 正常マークを付ける
-				// チェックアイコンを表示する
-				$('#phoneSuccessIcon').show(0);
-				// 次へボタンを活性化する(その他のチェックを行ってから)
-//				toggleNextBtn();
-			} else {
-				// バリデーションエラー
-				$('#telNumber').removeClass('is-valid'); // 正常マークを解除
-				$('#telNumberSuccessIcon').hide(); // 正常アイコンを非表示
-				// チェックアイコンを非表示にする
-				$('#phoneSuccessIcon').hide(0);
-				// 次へボタンを非活性にする
-//				$('#nextBtn').prop('disabled', true);
-			}
-		}
-	});
-
-	// バリデーションチェック
-	function validTelNumber(flg) {
-		let val = $('#telNumber').val();
-		let isErr = false;
-		let errMsg = '';
-//		let mxl = Number($('#telNumber').attr("maxlength"));
-		if ($.isHankakuSuji(val) === false) {
-				isErr = true;
-				errMsg = '数字でご入力ください';
-		} else if (val == null || val === '' || val.length != 10) {
-			isErr = true;
-			errMsg = '10桁でご入力ください';
-		}
-		if (!flg) {
-			afterValidation(isErr, 'telNumber', errMsg);
-		}
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#telNumberErrorIcon').on('click', function() {
-		$('#telNumber').val('').removeClass('is-invalid');
-		$('#telNumberErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#telNumber').on('focus', function() {
-		afterfocus('telNumber');
-	})
-
-	///////////////////////////////////////////////
-	// 電話番号 携帯
-	///////////////////////////////////////////////
-
-	// フォーカスアウトしたら先頭と末尾の空白を削除してバリデーションチェック
-	$('#celNumber').focusout(function(e) {
-		// 末尾の空白を自動削除
-		$('#celNumber').val($.trimAll($('#celNumber').val()));
-		// 全角を半角に変換
-		let val = $(this).val();
-		val = val.replace(/[０-９]/g, function(s) {
-			return String.fromCharCode(s.charCodeAt(0) - 0xFEE0)
-		});
-		$(this).val(val);
-		if ($('#celNumber').val()) {
-			validCelNumber();
-		}
-		checkTelCelNumber();
-	})
-	
-	// 入力されるたびにバリデーションチェック
-	$('#celNumber').on('input', function() {
-		if ($('#celNumber').val()) {
-			if(!validCelNumber(true)) {
-				// 正常
-				$('#celNumber').removeClass('is-invalid'); // バリデーションエラーを解除
-				$('#celNumberInputError').text(''); // エラーメッセージをクリア
-				$('#celNumberErrorIcon').hide(); // エラーアイコンを非表示
-				$('#celNumberSuccessIcon').show(); // 正常アイコンを表示
-				$('#celNumber').addClass('is-valid'); // 正常マークを付ける
-				// チェックアイコンを表示する
-				$('#phoneSuccessIcon').show(0);
-				// 次へボタンを活性化する(その他のチェックを行ってから)
-//				toggleNextBtn();
-			} else {
-				// バリデーションエラー
-				$('#celNumber').removeClass('is-valid'); // 正常マークを解除
-				$('#celNumberSuccessIcon').hide(); // 正常アイコンを非表示
-				// チェックアイコンを非表示にする
-				$('#phoneSuccessIcon').hide(0);
-				// 次へボタンを非活性にする
-//				$('#nextBtn').prop('disabled', true);
-			}
-		}
-	});
-
-	// バリデーションチェック
-	function validCelNumber(flg) {
-		let val = $('#celNumber').val();
-		let isErr = false;
-		let errMsg = '';
-//		let mxl = Number($('#celNumber').attr("maxlength"));
-		if ($.isHankakuSuji(val) === false) {
-				isErr = true;
-				errMsg = '数字でご入力ください';
-				$('#celNumberInputError').text('数字でご入力ください');
-		} else if (val == null || val === '' ||  val.length != 11) {
-			isErr = true;
-			errMsg = '11桁でご入力ください';
-		}
-		if (!flg) {
-			afterValidation(isErr, 'celNumber', errMsg);
-		}
-		return isErr;
-	}
-
-	// エラーアイコンをクリックしたら入力内容をクリア＆バリデーション解除
-	$('#celNumberErrorIcon').on('click', function() {
-		$('#celNumber').val('').removeClass('is-invalid');
-		$('#celNumberErrorIcon').hide();
-	})
-
-	// フォーカスイン
-	$('#celNumber').on('focus', function() {
-		afterfocus('celNumber');
-	})
-
-	///////////////////////////////////////////////
-	// 何れかの電話番号が入力されているかどうかチェック
-	///////////////////////////////////////////////
-
-	function checkTelCelNumber() {
-		let telValid = $('#telNumber').hasClass('is-valid');
-		let celValid = $('#celNumber').hasClass('is-valid');
-		let isErr = false;
-		if (!telValid || !celValid) {
-			// チェックアイコンを非表示にする
-			$('#phoneSuccessIcon').hide(0);
-			isErr = true;
-		} else {
-			// チェックアイコンを表示する
-			$('#phoneSuccessIcon').show(0);
-			isErr = false;
-		}
-		return isErr;
-//		toggleNextBtn();
-	}
-
-	///////////////////////////////////////////////
-	// バリデーション後の共通処理
-	///////////////////////////////////////////////
-
-	function afterValidation(isErr, id, errMsg) {
-		if (isErr) {
-			// バリデーションエラー
-			$('#' + id).removeClass('is-valid'); // 正常マークを解除
-			$('#' + id).addClass('is-invalid'); // バリデーションエラーをセット
-			$('#' + id + 'InputError').text(errMsg); // エラーメッセージをセット
-			$('#' + id + 'SuccessIcon').hide(); // 正常アイコンを非表示
-			$('#' + id + 'ErrorIcon').show(); // エラーアイコンを表示
-			if (id === 'birthYear' || id === 'birthMonth' || id === 'birthDay' || id === 'prefecture') {
-				$('#' + id).next().removeClass('is-valid'); // Selectの場合はidの次の要素も変更する
-				$('#' + id).next().addClass('is-invalid'); // Selectの場合はidの次の要素も変更する
-			}
-		} else {
-			// 正常
-			$('#' + id).removeClass('is-invalid'); // バリデーションエラーを解除
-			$('#' + id + 'InputError').text(''); // エラーメッセージをクリア
-			$('#' + id + 'ErrorIcon').hide(); // エラーアイコンを非表示
-			$('#' + id + 'SuccessIcon').show(); // 正常アイコンを表示
-			$('#' + id).addClass('is-valid'); // 正常マークを付ける
-			if (id === 'birthYear' || id === 'birthMonth' || id === 'birthDay' || id === 'prefecture') {
-				$('#' + id).next().removeClass('is-invalid'); // Selectの場合はidの次の要素も変更する
-				$('#' + id).next().addClass('is-valid'); // Selectの場合はidの次の要素も変更する
-			}
-		}
-	}
-
-	///////////////////////////////////////////////
-	// フォーカスイン時の共通処理
-	///////////////////////////////////////////////
-
-	function afterfocus(id) {
-		if ($('#' + id).hasClass('is-invalid')) {
-			$('#' + id).removeClass('is-invalid');
-			$('#' + id + 'ErrorIcon').hide();
-			if (id === 'birthYear' || id === 'birthMonth' || id === 'birthDay' || id === 'prefecture') {
-				$('#' + id).next().removeClass('is-invalid'); // Selectの場合はidの次の要素も変更する
-			}
-		} else if ($('#' + id).hasClass('is-valid')) {
-			$('#' + id).removeClass('is-valid');
-			$('#' + id + 'SuccessIcon').hide();
-			if (id === 'birthYear' || id === 'birthMonth' || id === 'birthDay' || id === 'prefecture') {
-				$('#' + id).next().removeClass('is-valid'); // Selectの場合はidの次の要素も変更する
-			}
-		}
-	}
-
-	///////////////////////////////////////////////
-	// 住所検索ボタン
-	///////////////////////////////////////////////
-
-	$('#addressSearchButton').on('click', function() {
-		// 2度押し防止処理
-		$("#addressSearchButton").prop("disabled", true);
-		// 郵便番号を取得
-		let postCode = $('#postalCd').val();
-		// お待ちくださいモーダルを生成
-		let waitModal = new bootstrap.Modal('#waitModal', {
-			backdrop: 'static',
-			keyboard: false,
-			focus: false
-		});
-		// お待ちくださいを表示
-		$('#waitModal').modal('show');
-		// リストクリア
-		$('#addressList').empty();
-		// 住所取得処理呼び出し
-		setTimeout(function() {
-			$.ajax(appContextPath + 'Common/getCities', {
-				type: "GET",
-				data: { "postCode": postCode }
-			}).done(function(cities) {
-				if (cities) {
-					if (cities.length == 1) {
-						$('#addresscode').val(cities[0].addresscode); // 住所コード
-						prefectureSelect.setValue(cities[0].prefecture); // 都道府県
-						if (cities[0].townsmallletter == null) {
-							cities[0].townsmallletter = "";
-						}
-						$('#city').val(cities[0].city + cities[0].townsmallletter);
-						setAddr(cities[0].city, cities[0].townsmallletter);
-						// お待ちくださいを消す
-						waitModal.hide();
-						// 2度押し防止処理解除
-						$('#addressSearchButton').prop("disabled", false);
-					} else if (cities.length > 1) {
-						for (let i = 0; i < cities.length; i++) {
-							let city = cities[i];
-							if (city.townsmallletter == null) {
-								city.townsmallletter = "";
-							}
-							let addrStr = city.prefecture + '<br>' + city.city + '<br>' + city.townsmallletter;
-							let liStr = '<div class="swiper-slide">'
-								+ addrStr
-								+ '<input type="hidden" '
-								+ ' id="hidden-addresscode-' + i + '"'
-								+ 'value="' + city.addresscode + '" />'
-								+ '<input type="hidden" '
-								+ ' id="hidden-prefecture-' + i + '"'
-								+ 'value="' + city.prefecture + '" />'
-								+ '<input type="hidden" '
-								+ ' id="hidden-city-' + i + '"'
-								+ 'value="' + city.city + '" />'
-								+ '<input type="hidden" '
-								+ ' id="hidden-townsmallletter-' + i + '"'
-								+ 'value="' + city.townsmallletter + '" />'
-								+ '</div>';
-							$("#addressList").append(liStr);
-						}
-						// お待ちくださいを消す
-						waitModal.hide();
-						// 2度押し防止処理解除
-						$('#addressSearchButton').prop("disabled", false);
-						// 住所選択モーダル表示
-						addressModal.show();
-					} else {
-						// お待ちくださいを消す
-						waitModal.hide();
-						// 2度押し防止処理解除
-						$('#addressSearchButton').prop("disabled", false);
-						// 該当データなしダイアログを表示
-						addressNotFoundModal.show();
-						// 郵便番号はクリア
-						$('#postalCd').val(null);
-						validPostalCd();
-					}
-				} else {
-					// お待ちくださいを消す
-					waitModal.hide();
-					// 2度押し防止処理解除
-					$('#addressSearchButton').prop("disabled", false);
-				}
-			}).fail(function(xhr) {
-				// お待ちくださいを消す
-				waitModal.hide();
-				// 2度押し防止処理解除
-				$('#addressSearchButton').prop("disabled", false);
-			});
-		}, 200);
-	});
-
-	///////////////////////////////////////////////
-	// 選択ボタン (住所検索ダイアログ)
-	///////////////////////////////////////////////
-
-	$('#addressSelectButton').click(function() {
-		try {
-			var currentIndex = swiper.realIndex;
-			let addresscode = $('#hidden-addresscode-' + currentIndex).val();
-			let prefecture = $('#hidden-prefecture-' + currentIndex).val();
-			let city = $('#hidden-city-' + currentIndex).val();
-			let townsmallletter = $('#hidden-townsmallletter-' + currentIndex).val();
-			$('#addresscode').val(addresscode); // 住所コード
-			prefectureSelect.setValue(prefecture); // 都道府県
-			$('#prefecture').next().find('.ts-arrow').hide(0);
-			$('#city').val(city + townsmallletter); // 市区群町村　番地
-			validCity();
-			setAddr(city, townsmallletter);
-		} catch (e) {
-			console.log(e);
-		}
-		addressModal.hide();
-	});
-	
-//	///////////////////////////////////////////////
-//	// 次へボタンを活性または非活性にする処理
-//	///////////////////////////////////////////////
-//	
-//	function toggleNextBtn() {
-//		// 必須項目の値をチェック
-//		let isRequiredOk = false;
-//		if (accountType === '1'
-//			|| nemeSplit === 'yes') {
-//			if ($('#lastName').val()
-//				&& $('#firstName').val()
-//				&& $('#lastNameKana').val()
-//				&& $('#firstNameKana').val()) {
-//				isRequiredOk = true;
-//			} else {
-//				isRequiredOk = false;
-//			}
-//		} else {
-//			if ($('#lastName').val()
-//				&& $('#lastNameKana').val()) {
-//				isRequiredOk = true;
-//			} else {
-//				isRequiredOk = false;
-//			}
-//		}
-//		if (isRequiredOk
-//			&& birthYearSelect.getValue()
-//			&& birthMonthSelect.getValue()
-//			&& birthDaySelect.getValue()) {
-//			isRequiredOk = true;
-//		} else {
-//			isRequiredOk = false;
-//		}
-//		if (isRequiredOk
-//			&& $('#postalCd').val()) {
-//			isRequiredOk = true;
-//		} else {
-//			isRequiredOk = false;
-//		}
-//		if (accountType === '1') {
-//			if (isRequiredOk
-//				&& $('#address1').val()) {
-//				isRequiredOk = true;
-//			} else {
-//				isRequiredOk = false;
-//			}
-//		} else {
-//			if (isRequiredOk
-//				&& $('#prefecture').val()
-//				&& $('#city').val()) {
-//				isRequiredOk = true;
-//			} else {
-//				isRequiredOk = false;
-//			}
-//		}
-//		if (isRequiredOk
-//			&& $('#mailAddress').val()) {
-//			isRequiredOk = true;
-//		} else {
-//			if (isRequiredOk && isBackMode) {
-//				isRequiredOk = true;
-//			} else {
-//				isRequiredOk = false;
-//			}
-//		}
-//		
-//		if (accountType === '1') {
-//
-//			if (isRequiredOk
-//				&& $('input[name="emailtaioukbn"]:checked').val()) {
-//					isRequiredOk = true;
-//			} else {
-//				if (isRequiredOk && isBackMode) {
-//					isRequiredOk = true;
-//				} else {
-//					isRequiredOk = false;
-//				}
-//			}
-//
-//		}
-//				
-//		if (isRequiredOk
-//			&& ($('#telNumber').val()
-//				|| $('#celNumber').val())) {
-//			isRequiredOk = true;
-//		} else {
-//			isRequiredOk = false;
-//		}
-//		
-//		// バリデーションの結果をチェック
-//		let isValidationOk = false;
-//		let $invalid = $('.is-invalid');
-//		if (!$invalid || $invalid.length === 0) {
-//			isValidationOk = true;
-//		}
-//		if (isRequiredOk && isValidationOk) {
-//			// 次へボタンを活性にする
-//			$('#nextBtn').prop('disabled', false);
-//		} else {
-//			// 次へボタンを非活性にする
-//			$('#nextBtn').prop('disabled', true);
-//		}
-//	}
-
-	///////////////////////////////////////////////
-	// 年と月に合わせて日を決定
-	///////////////////////////////////////////////
-
-	function formSetDay() {
-		let year = birthYearSelect.getValue();
-		let month = birthMonthSelect.getValue();
-		let day = birthDaySelect.getValue();
-		let lastday = formSetLastDay(year, month);
-		if (!lastday) return;
-		// 月の末日に合わせて配列を作り直す
-		dayArray = [];
-		dayArray.push({ id: '', name: '　' });
-		$('.barth-day').each(function() {
-			let value = $(this).data('value');
-			let label = $(this).data('label');
-			if (value > lastday) { return false; }
-			// value・labelのペアを追加
-			dayArray.push({ id: value, name: label });
-		});
-		// 作り直した配列を選択肢としてセットする
-		birthDaySelect.clear(); // 選択状態をクリア
-		birthDaySelect.clearOptions(); // 選択肢をクリア
-		birthDaySelect.addOptions(dayArray); // 選択肢を再セット
-		if (day) {
-			if (Number(day) > lastday) {
-				birthDaySelect.setValue('01');
-			} else {
-				birthDaySelect.setValue(day);
-			}
-		}
-	}
-
-	///////////////////////////////////////////////
-	// 年と月に合わせて月の末日を変更
-	///////////////////////////////////////////////
-	
-	function formSetLastDay(year, month) {
-		month = Number(month);
-		let lastday = new Array(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31);
-		if ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0) {
-			lastday[1] = 29;
-		}
-		return lastday[month - 1];
-	}
-
-	///////////////////////////////////////////////
-	//maxlegnth の文字数を超えた分を削除する
-	///////////////////////////////////////////////
-	
-	function delStringExceedingMaxlength(id) {
-		$(id).val($(id).val().substring(0, $(id).attr("maxlength")));
-	}
-
-	///////////////////////////////////////////////
-	// 住所をセット
-	///////////////////////////////////////////////
-	
-	function setAddr(city, townsmallletter) {
-		if (city == null) {
-			city = "";
-		}
-		if (townsmallletter == null) {
-			townsmallletter = "";
-		}
-		if (city.length > 10) {
-			$('#address1').val(city.substr(0, 10));
-			$('#address2').val(city.substr(10));
-			if (townsmallletter.length > 10) {
-				$('#address3').val(townsmallletter.substr(0, 10));
-			} else {
-				$('#address3').val(townsmallletter);
-			}
-			validAddress1();
-			validAddress2();
-			validAddress3();
-		} else {
-			$('#address1').val(city);
-			if (townsmallletter.length > 10) {
-				$('#address2').val(townsmallletter.substr(0, 10));
-				$('#address3').val(townsmallletter.substr(10));
-			} else {
-				$('#address2').val(townsmallletter);
-				$('#address3').val(null);
-			}
-			if (accountType === '1') {
-				// 本基盤の場合
-				validAddress1();
-				validAddress2();
-				validAddress3();
-			}
-		}
-	}
-
-	// 指定した項目の位置に縦スクロール
-	function scroll(target) {
-		$('html, body').animate(
-			{
-				scrollTop: $('#' + target).offset().top - 5
-			}, 0, 'linear');
-	}
-
-});
+<%-- Wi お客さま情報画面 --%>
+<form:form id="SCSP6050"
+	action="${pageContext.request.contextPath}/FNSP60/displaySCSP6060" novalidate="true"
+	autocomplete="off" name="form" method="post" modelAttribute="FNSP60Form">
+	<%-- ヘッダ --%>
+	<div class="header-bar d-flex justify-content-between align-items-center">
+		<div class="d-flex align-items-center">
+			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
+				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
+		</div>
+		<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+			<span class="header-trigger-label">お客さま情報</span>
+			<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+				alt="お客さま情報" class="header-trigger-icon" />
+			<div class="header-trigger-underline"></div>
+		</div>
+		<div class="header-gray-label mr20"><span class="header-black-label">3</span>/5</div>
+	</div>
+	<%-- ボディ --%>
+	<div class="center">
+		<div class="container-fluid">
+			<div class="row mt40">
+				<div class="col">
+					<span class="fs20 lh24 fw400">お客さまの情報を教えてください</span>
+				</div>
+			</div>
+			<%-- お名前 --%>
+			<div class="row fs20 mt40">
+				<div class="col">
+					<div class="d-flex align-items-center gap10">
+						<span id="nameLabel">お名前</span>
+						<span class="badge custom-badge-required-20">必須</span>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex gap16">
+						<div>
+							<span class="dgray">姓</span>
+							<div class="position-relative">
+								<input type="text" class="form-control mt8"
+									id="lastName"
+									inputmode="text"
+									name="lastName"
+									maxlength="20" placeholder="例：日産"
+									autocapitalize="off" spellcheck="false"
+									autocomplete="nope"
+									value="${FNSP60Form.lastName}"/>
+								<span class="custom-error-icon"
+									id="lastNameErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="lastNameSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="lastNameInputError"></div>
+							</div>
+						</div>
+						<div>
+							<span class="dgray">名</span>
+							<div class="position-relative">
+								<input type="text" class="form-control mt8"
+									id="firstName"
+									inputmode="text"
+									name="firstName"
+									maxlength="20" placeholder="例：太郎"
+									autocapitalize="off" spellcheck="false"
+									autocomplete="nope"
+									value="${FNSP60Form.firstName}"/>
+								<span class="custom-error-icon"
+									id="firstNameErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="firstNameSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="firstNameInputError"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<%-- フリガナ --%>
+			<div class="row fs20 mt40">
+				<div class="col">
+					<div class="d-flex align-items-center gap10">
+						<span id="nameKanaLabel">フリガナ</span>
+						<span class="badge custom-badge-required-20">必須</span>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex gap16">
+						<div>
+							<span class="dgray">セイ</span>
+							<div class="position-relative">
+								<input type="text" class="form-control mt8"
+									id="lastNameKana"
+									inputmode="text"
+									name="lastNameKana"
+									maxlength="127" placeholder="例：ニッサン"
+									autocapitalize="off" spellcheck="false"
+									autocomplete="nope"
+									value="${FNSP60Form.lastNameKana}" />
+								<span class="custom-error-icon"
+									id="lastNameKanaErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="lastNameKanaSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="lastNameKanaInputError"></div>
+							</div>
+						</div>
+						<div>
+							<span class="dgray">メイ</span>
+							<div class="position-relative">
+								<input type="text" class="form-control mt8"
+									id="firstNameKana"
+									inputmode="text"
+									name="firstNameKana"
+									maxlength="127" placeholder="例：タロウ"
+									autocapitalize="off" spellcheck="false"
+									autocomplete="nope"
+									value="${FNSP60Form.firstNameKana}" />
+								<span class="custom-error-icon"
+									id="firstNameKanaErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="firstNameKanaSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="firstNameKanaInputError"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<%-- 生年月日 --%>
+			<div class="row fs20 mt40">
+				<div class="col">
+					<div class="d-flex align-items-center gap10">
+						<span id="birthDayLabel">生年月日</span>
+						<span class="badge custom-badge-required-20">必須</span>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex flex-wrap gap16">
+						<div>
+							<span class="dgray">年</span>
+							<div class="position-relative">
+								<select class="form-control mt8" id="birthYear"
+									name="birthYear"></select>
+								<span class="custom-error-icon"
+									id="birthYearErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="birthYearSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="birthYearInputError"></div>
+							</div>
+						</div>
+						<div>
+							<span class="dgray">月</span>
+							<div class="position-relative">
+								<select class="form-control mt8" id="birthMonth"
+									name="birthMonth"></select>
+								<span class="custom-error-icon"
+									id="birthMonthErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="birthMonthSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="birthMonthInputError"></div>
+							</div>
+						</div>
+						<div>
+							<span class="dgray">日</span>
+							<div class="position-relative">
+								<select class="form-control mt8" id="birthDay"
+									name="birthDay"></select>
+								<span class="custom-error-icon"
+									id="birthDayErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="birthDaySuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="birthDayInputError"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<%-- 性別 --%>
+			<div class="row fs20 mt40">
+				<div class="col">
+					<div class="d-flex align-items-center gap10">
+						<span id="sexLabel">性別</span>
+						<span class="badge custom-badge-arbitrary-20">任意</span>
+						<span class="fixed-custom-success-icon ms-2"
+							id="sexSuccessIcon" style="display:none;">
+							<i class="fa-solid fa-check fa-xs"></i>
+						</span>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex flex-wrap gap16">
+						<c:forEach var="item" items="${CL_SEXKBN}" varStatus="status">
+							<div class="p-2 d-flex align-items-center sex-box">
+								<input class="form-check-input sex-radio" type="radio" name="sex" value="${item.key}"
+									id="nowSelectedSexId${status.index + 1}" ${FNSP60Form.sex != null
+									&& FNSP60Form.sex == item.key ? 'checked' : ''}>
+								<label class="form-check-label ms-2 mb-0 fs16"
+									for="nowSelectedSexId${status.index + 1}">${item.value}</label>
+							</div>
+						</c:forEach>
+					</div>
+				</div>
+			</div>
+			<%-- 住所 --%>
+			<div class="row fs20 mt40">
+				<div class="col">
+					<div class="d-flex align-items-center gap10">
+						<span>住所</span>
+						<span class="badge custom-badge-required-20">必須</span>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col flex-column gap16">
+					<span class="dgray" id="postalCdLabel">郵便番号（ハイフンなし）</span>
+					<div class="d-flex align-items-start gap16 mt8">
+						<div class="position-relative">
+							<input type="text" class="form-control"
+								id="postalCd" name="postalCd"
+								inputmode="numeric"
+								maxlength="7" placeholder="0000000"
+								autocapitalize="off" spellcheck="false"
+								autocomplete="nope"
+								value="${FNSP60Form.postalCd}" />
+							<span class="custom-error-icon"
+								id="postalCdErrorIcon" style="display:none;">
+								<i class="fa-solid fa-circle-xmark fa-xs"></i>
+							</span>
+							<span class="custom-success-icon"
+								id="postalCdSuccessIcon" style="display:none;">
+								<i class="fa-solid fa-check fa-xs"></i>
+							</span>
+							<div class="invalid-feedback fs14 mt-2"
+								id="postalCdInputError"></div>
+						</div>
+						<div>
+							<button type="button" id="addressSearchButton" disabled
+								class="btn btn-custom-white" style="margin-left: 1em;">郵便番号から<br>住所入力</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex align-items-center gap16">
+						<div>
+							<span class="dgray" id="prefectureLabel">都道府県</span>
+							<div class="position-relative">
+								<select class="form-control mt8" id="prefecture"
+									name="prefecture"></select>
+								<span class="custom-error-icon"
+									id="prefectureErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="prefectureSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="prefectureInputError"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex align-items-center gap16">
+						<div>
+							<span class="dgray" id="cityLabel">市区群町村　番地</span>
+							<div class="position-relative">
+								<input type="text" class="form-control mt8"
+									id="city" inputmode="text"
+									autocapitalize="off" spellcheck="false"
+									autocomplete="nope"
+									name="city" maxlength="255"
+									placeholder="例：横浜市西区高島"
+									value="${FNSP60Form.city}" />
+								<span class="custom-error-icon"
+									id="cityErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="citySuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="cityInputError"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex align-items-center gap16">
+						<div>
+							<span class="dgray" id="apartmentLabel">マンション・アパート名、号室</span>
+							<div class="position-relative">
+								<input type="text" class="form-control mt8"
+									id="apartment" inputmode="text"
+									name="apartment" maxlength="255"
+									autocapitalize="off" spellcheck="false"
+									autocomplete="nope"
+									placeholder="例：日産マンション　１１１"
+									value="${FNSP60Form.apartment}"/>
+								<span class="custom-error-icon"
+									id="apartmentErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="apartmentSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="apartmentInputError"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<%-- メールアドレス --%>
+			<div class="row fs20 mt40">
+				<div class="col">
+					<div class="d-flex align-items-center gap10">
+						<span id="mailAddressLabel">メールアドレス</span>
+						<span class="badge custom-badge-required-20">必須</span>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex align-items-center gap16">
+						<div>
+							<div class="position-relative">
+								<input type="text" class="form-control"
+									id="mailAddress"
+									inputmode="email"
+									name="mailAddress" maxlength="50"
+									autocapitalize="off" spellcheck="false"
+									autocomplete="nope"
+									placeholder="例：yamada@example.com"
+									value="${FNSP60Form.mailAddress}" />
+								<span class="custom-error-icon"
+									id="mailAddressErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="mailAddressSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="mailAddressInputError"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex align-items-center gap16">
+						<div>
+							<span class="fs15 dgray">入力したメールアドレスをご確認ください</span>
+							<input class="form-control mt8" type="text"
+								id="emailCorrect" name="emailCorrect"
+								autocapitalize="off" spellcheck="false"
+								maxlength="50" disabled
+								value="${FNSP60Form.mailAddress}"/>
+						</div>
+					</div>
+				</div>
+			</div>
+			<%-- 電話番号 --%>
+			<div class="row fs20 mt40">
+				<div class="col">
+					<div class="d-flex align-items-center gap10">
+						<span id="denwaLabel">電話番号</span>
+						<span class="badge custom-badge-required-20">必須</span>
+						<span class="fixed-custom-success-icon ms-2"
+							id="phoneSuccessIcon" style="display:none;">
+							<i class="fa-solid fa-check fa-xs"></i>
+						</span>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 lh20 mt16">
+				<div class="col">
+					<p class="dgray">携帯または自宅どちらか1つ以上入力してください（ハイフンなし）</p>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex align-items-center gap16">
+						<div>
+							<span class="dgray" id="celNumberLabel">携帯</span>
+							<div class="position-relative">
+								<input type="text" class="form-control mt8"
+									id="celNumber"
+									inputmode="tel"
+									name="celNumber" maxlength="13"
+									autocapitalize="off" spellcheck="false"
+									autocomplete="nope"
+									placeholder="例：00012345678"
+									value="${FNSP60Form.celNumber}" />
+								<span class="custom-error-icon"
+									id="celNumberErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="celNumberSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="celNumberInputError"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<div class="d-flex align-items-center gap16">
+						<div>
+							<span class="dgray" id="telNumberLabel">自宅</span>
+							<div class="position-relative">
+								<input type="text" class="form-control mt8"
+									id="telNumber"
+									inputmode="tel"
+									name="telNumber" maxlength="12"
+									autocapitalize="off" spellcheck="false"
+									autocomplete="nope" placeholder="例：0001234567"
+									value="${FNSP60Form.telNumber}" />
+								<span class="custom-error-icon"
+									id="telNumberErrorIcon" style="display:none;">
+									<i class="fa-solid fa-circle-xmark fa-xs"></i>
+								</span>
+								<span class="custom-success-icon"
+									id="telNumberSuccessIcon" style="display:none;">
+									<i class="fa-solid fa-check fa-xs"></i>
+								</span>
+								<div class="invalid-feedback fs14 mt-2"
+									id="telNumberInputError"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<%-- ボタン --%>
+			<div class="row mt60 mb120">
+				<div class="col">
+					<div class="d-flex gap16">
+						<input type="button" id="backBtn"
+							class="btn btn-custom-white"
+							value="戻る" />
+						<input type="submit" id="nextBtn"
+							class="btn btn-custom-black"
+							value="次へ"/>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<%-- 生年月日の年選択リスト用data ( value, label ) --%>
+	<c:forEach var="item" items="${CL_BARTHYEAR}">
+		<div class="barth-year" data-value="${item.key}"
+			data-label="${item.value}"></div>
+	</c:forEach>
+	<%-- 生年月日の月選択リスト用data ( value, label ) --%>
+	<c:forEach var="item" items="${CL_BIRTHMONTH}">
+		<div class="barth-month" data-value="${item.key}"
+			data-label="${fn:replace(item.value, '(', ' (')}"></div>
+	</c:forEach>
+	<%-- 生年月日(日)の選択リスト用data ( value, label ) --%>
+	<c:forEach var="item" items="${CL_BIRTHDAY}">
+		<div class="barth-day" data-value="${item.key}"
+			data-label="${fn:replace(item.value, '(', ' (')}"></div>
+	</c:forEach>
+	<%-- 都道府県の選択リスト --%>
+	<c:forEach var="item" items="${CL_PREFECTURE}">
+		<div class="prefecture" data-value="${item.key}"
+			data-label="${fn:replace(item.value, '(', ' (')}"></div>
+	</c:forEach>
+	<%-- メールドメインリスト --%>
+	<c:forEach var="item" items="${CL_MAILDOMAIN}">
+		<div class="compayDomainCheckList"
+			data-label="${fn:replace(item.value, '(', ' (')}"></div>
+	</c:forEach>
+	<%-- アドレスコード --%>
+	<input type="hidden" id="addresscode" name="addresscode" value="${FNSP60Form.addresscode}"/>
+	<%-- 初期表示用の値 --%>
+	<input type="hidden" id="birthYearHidden"  value="${FNSP60Form.birthYear}" />
+	<input type="hidden" id="birthMonthHidden"  value="${FNSP60Form.birthMonth}" />
+	<input type="hidden" id="birthDayHidden"  value="${FNSP60Form.birthDay}" />
+	<input type="hidden" id="prefectureHidden"  value="${FNSP60Form.prefecture}" />
+</form:form>
+<%-- お待ちくださいモーダル --%>
+<div class="modal" id="waitModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content text-center">
+			<div class="modal-body">
+				<div class="d-flex flex-column align-items-center mt24 mb24">
+					<img src="${pageContext.request.contextPath}/resources/app/images/wait.gif"
+						alt="wait" width="60" height="60">
+					<div class="fs18 fw400 mt24">しばらくお待ちください</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<%-- 住所選択のダイアログ --%>
+<div class="modal fade" id="addressModal" tabindex="-1">
+	<div class="modal-dialog address-modal-dialog modal-dialog-centered">
+		<div class="modal-content text-center">
+			<button type="button" class="btn-close custom-close-btn"
+				data-bs-dismiss="modal" aria-label="閉じる"></button>
+			<div id="addressModalBody" class="modal-body">
+				<div class="container-fluid">
+					<div class="row mt24">
+						<div class="col d-flex justify-content-center">
+							<span class="fs16">一致する住所が複数見つかりました</span>
+						</div>
+					</div>
+					<div class="row mt24">
+						<div class="col">
+							<div class="addressList-box">
+								<div class="swiper addressList-swiper" id="addressSwiper">
+									<div class="swiper-wrapper" id="addressList"></div>
+								</div>
+								<div class="swiper-button-next"></div>
+								<div class="swiper-button-prev"></div>
+								<div class="swiper-pagination"></div>
+							</div>
+						</div>
+					</div>
+					<div class="row mt24 mb24">
+						<div class="col d-flex justify-content-center">
+							<button id="addressSelectButton" type="button" class="btn btn-custom-white">選択</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<%-- 住所が見つからないエラーメッセージのモーダル --%>
+<div class="modal" id="addressNotFoundModal" tabindex="-1">
+	<div class="modal-dialog address-not-found-modal-dialog modal-dialog-centered">
+		<div class="modal-content text-center">
+			<button type="button" class="btn-close custom-close-btn"
+				data-bs-dismiss="modal" aria-label="閉じる"></button>
+			<div id="addressNotFoundModalBody" class="modal-body">
+				<div class="container-fluid">
+					<div class="row mt40">
+						<div class="col d-flex justify-content-center">
+							<div class="fs16 lh18">正しい郵便番号をご確認の上、<span class="pbr"><br></span>再度入力ください。</div>
+						</div>
+					</div>
+					<div class="row mt40 mb24">
+						<div class="col d-flex justify-content-center">
+							<button type="button" class="btn btn-custom-white" id="addressNotFoundModalCloseButton" data-bs-dismiss="modal">閉じる</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
