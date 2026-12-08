@@ -1,18 +1,7 @@
-/* ご来店回数・お付き合い有無：外枠付き（2列） */
-.raitencountkbn-box,
-.wiundeliveredkbn-box {
-    width: calc(50% - 4px);   /* 親が gap-2（8px）なので2列ちょうど */
-    height: 48px;
-    cursor: pointer;
-    background: #fff;
-    color: #222;
-    border: 1px solid black;
-    border-radius: 4px;
-}
-
-/* 選択時 */
-.raitencountkbn-box.selected,
-.wiundeliveredkbn-box.selected {
-    background-color: black;
-    color: white;
+/* ラジオボタン：黒枠・上下中央 */
+.raitencountkbn-radio,
+.wiundeliveredkbn-radio {
+    border: 1px solid #000;
+    margin-top: 0;        /* Bootstrap の margin-top:.25em を打ち消す（上下中央にする） */
+    flex-shrink: 0;       /* 幅が狭くても円が潰れないように */
 }
