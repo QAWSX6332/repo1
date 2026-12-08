@@ -1,7 +1,21 @@
-/* ラジオボタン：黒枠・上下中央 */
-.raitencountkbn-radio,
-.wiundeliveredkbn-radio {
+/* ラジオボタン：黒枠・上下中央（Bootstrapより優先させるためクラスを重ねる） */
+.form-check-input.raitencountkbn-radio,
+.form-check-input.wiundeliveredkbn-radio {
     border: 1px solid #000;
-    margin-top: 0;        /* Bootstrap の margin-top:.25em を打ち消す（上下中央にする） */
-    flex-shrink: 0;       /* 幅が狭くても円が潰れないように */
+    margin-top: 0;          /* Bootstrapの margin-top:.25em を打ち消し → 上下中央 */
+    flex-shrink: 0;
+}
+
+/* 選択時（青 → 黒） */
+.form-check-input.raitencountkbn-radio:checked,
+.form-check-input.wiundeliveredkbn-radio:checked {
+    background-color: #000;
+    border-color: #000;
+}
+
+/* フォーカス時に青い枠が出ないように */
+.form-check-input.raitencountkbn-radio:focus,
+.form-check-input.wiundeliveredkbn-radio:focus {
+    border-color: #000;
+    box-shadow: none;
 }
