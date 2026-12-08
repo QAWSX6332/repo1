@@ -1,5 +1,5 @@
 <%-- ご来店きっかけ画面 --%>
-<form:form id="SCSP3030"
+<form:form id="SCSP6030"
 	action="${pageContext.request.contextPath}/FNSP60/displaySCSP6040"
 	autocomplete="off" name="form" method="post" modelAttribute="FNSP60Form">
 	<%-- ヘッダ --%>
@@ -8,13 +8,13 @@
 			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
 				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
 		</div>
-			<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
-				<span class="header-trigger-label">ご来店きっかけ</span>
-				<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
-					alt="ご来店きっかけ" class="header-trigger-icon" />
-				<div class="header-trigger-underline"></div>
-			</div>
-			<div class="header-gray-label mr20"><span class="header-black-label">1</span>/5</div>
+		<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+			<span class="header-trigger-label">ご来店きっかけ</span>
+			<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+				alt="ご来店きっかけ" class="header-trigger-icon" />
+			<div class="header-trigger-underline"></div>
+		</div>
+		<div class="header-gray-label mr20"><span class="header-black-label">1</span>/5</div>
 	</div>
 	<%-- ボディ --%>
 	<div class="center">
@@ -35,19 +35,20 @@
 				<div class="col">
 					<div class="d-flex justify-content-center">
 						<div class="box">
-								<%-- 新車の場合 --%>
-								<div class="d-inline-flex align-content-center flex-wrap justify-content-start gap16">
-									<c:forEach var="item" items="${CL_RAITENKIKKAKE}" varStatus="status">
-										<div class="p-2 d-flex align-items-center raiten-trigger-box">
-											<input class="form-check-input raiten-trigger-checkbox" type="checkbox" name="raitenkikkake" value="${item.key}"
-												id="raitenkikkake${status.index + 1}" ${FNSP60Form.raitenkikkake != null 
-						  							&& fn:indexOf(fn:join(FNSP60Form.raitenkikkake, ','), item.key) != -1 ? 'checked' : ''}>
-											<label class="form-check-label raiten-trigger-label mx-2 fs16"
-												for="raitenkikkake${status.index + 1}">
-											</label>
-										</div>
-									</c:forEach>
-								</div>
+							<%-- 新車の場合 --%>
+							<div class="d-inline-flex align-content-center flex-wrap justify-content-start gap16">
+								<c:forEach var="item" items="${CL_WIRAITENKIKKAKE}" varStatus="status">
+									<div class="p-2 d-flex align-items-center raiten-trigger-box">
+										<input class="form-check-input raiten-trigger-checkbox" type="checkbox" name="raitenkikkake" value="${item.key}"
+											id="raitenkikkake${status.index + 1}" ${FNSP60Form.raitenkikkake != null 
+												&& fn:indexOf(fn:join(FNSP60Form.raitenkikkake, ','), item.key) != -1 ? 'checked' : ''}>
+										<label class="form-check-label raiten-trigger-label mx-2 fs16"
+											for="raitenkikkake${status.index + 1}">
+											${item.value}
+										</label>
+									</div>
+								</c:forEach>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -59,14 +60,15 @@
 					</div>
 				</div>
 			</div>
+			<%-- 来店回数区分 --%>
 			<div class="row mt-2">
 				<div class="col">
 					<div class="d-flex flex-wrap gap-2">
 						<c:forEach var="item" items="${CL_RAITENCOUNTKBN}" varStatus="status">
 							<div class="p-2 d-flex align-items-center raitencountkbn-box">
 								<input class="form-check-input raitencountkbn-radio" type="radio" name="nowSelectedRaitencountkbn_radio" value="${item.key}"
-									id="nowSelectedRaitencountkbn${status.index + 1}" ${FNCC60Form.nowSelectedRaitencountkbn != null 
-        							&& FNCC60Form.nowSelectedRaitencountkbn == item.key ? 'checked' : ''}>
+									id="nowSelectedRaitencountkbn${status.index + 1}" ${FNSP60Form.nowSelectedRaitencountkbn != null 
+										&& FNSP60Form.nowSelectedRaitencountkbn == item.key ? 'checked' : ''}>
 								<label class="form-check-label ms-2 mb-0 fs16"
 									for="nowSelectedRaitencountkbn${status.index + 1}">${item.value}</label>
 							</div>
@@ -83,15 +85,14 @@
 				</div>
 			</div>
 			<%-- WI未既納区分 --%>
-			
 			<div class="row mt-2">
 				<div class="col">
 					<div class="d-flex flex-wrap gap-2">
 						<c:forEach var="item" items="${CL_WIUNDELIVEREDKBN}" varStatus="status">
 							<div class="p-2 d-flex align-items-center wiundeliveredkbn-box">
 								<input class="form-check-input wiundeliveredkbn-radio" type="radio" name="nowSelectedWiundeliveredkbn_radio" value="${item.key}"
-									id="nowSelectedWiundeliveredkbn${status.index + 1}" ${FNCC60Form.nowSelectedWiundeliveredkbn != null 
-        							&& FNCC60Form.nowSelectedWiundeliveredkbn == item.key ? 'checked' : ''}>
+									id="nowSelectedWiundeliveredkbn${status.index + 1}" ${FNSP60Form.nowSelectedWiundeliveredkbn != null 
+										&& FNSP60Form.nowSelectedWiundeliveredkbn == item.key ? 'checked' : ''}>
 								<label class="form-check-label ms-2 mb-0 fs16"
 									for="nowSelectedWiundeliveredkbn${status.index + 1}">${item.value}</label>
 							</div>
@@ -99,7 +100,7 @@
 					</div>
 				</div>
 			</div>
-			
+
 			<div class="row mt-2">
 				<div class="col">
 					<select class="form-control" id="nowSelectedRelationtenpocd" name="nowSelectedRelationtenpocd"></select>
@@ -116,153 +117,20 @@
 			</div>
 		</div>
 	</div>
-	<form:hidden path="considerFlg" value="${FNSP60Form.considerFlg}" />
-</form:form>
 
-<%-- walk-in 来店きっかけ画面 --%>
-<form:form id="SCCC6030"
-	action="${pageContext.request.contextPath}/FNCC60/displaySCCC6040"
-	autocomplete="off" name="form" method="post" modelAttribute="FNCC60Form">
-	<%-- ヘッダ --%>
-	<div class="header-bar d-flex justify-content-between align-items-center">
-		<div class="d-flex align-items-center">
-			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
-				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
-		</div>
-		<c:if test="${FNCC60Form.considerFlg == '0'}">
-			<div class="d-flex justify-content-around flex-grow-1">
-				<%-- 新車の場合 --%>
-				<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
-					<span class="header-trigger-label">ご来店きっかけ</span>
-					<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
-						alt="ご来店きっかけ" class="header-trigger-icon" />
-					<div class="header-trigger-underline"></div>
-				</div>
-				<span class="header-gray-label">ご希望車種</span>
-				<span class="header-gray-label">お客さま情報</span>
-				<span class="header-gray-label">ご確認</span>
-				<span class="header-gray-label">完了</span>
-			</div>
-		</c:if>
-	</div>
-	<%-- ボディ --%>
-	<div class="center">
-		<div class="fixed-container pt-5 pb-5">
-			<div class="row">
-				<div class="col">
-					<div class="d-flex align-items-center">
-						<span class="fs20">ご来店されたきっかけを教えてください​</span>
-						<span class="badge custom-badge-arbitrary">任意</span>
-					</div>
-				</div>
-			</div>
-			<div class="row">
-				<div class="col">
-					<span class="fs16 gray">複数回答可能</span>
-				</div>
-			</div>
-			<div class="row mt-2">
-				<div class="col">
-					<c:if test="${FNCC60Form.considerFlg == '0'}">
-						<%-- 新車の場合 --%>
-						<div class="d-inline-flex align-content-center flex-wrap justify-content-start gap-1">
-							<c:forEach var="item" items="${CL_WIRAITENKIKKAKE}" varStatus="status">
-								<div class="p-2 d-flex align-items-center raiten-trigger-box">
-									<input class="form-check-input raiten-trigger-checkbox" type="checkbox" name="raitenkikkake" value="${item.key}"
-										id="raitenkikkake${status.index + 1}"
-										${FNCC60Form.raitenkikkake != null && fn:indexOf(fn:join(FNCC60Form.raitenkikkake, ','), item.key) != -1 ? 'checked' : ''}>
-									<label class="form-check-label raiten-trigger-label mx-2 fs15"
-										for="raitenkikkake${status.index + 1}">
-										${item.value}
-									</label>
-								</div>
-							</c:forEach>
-						</div>
-					</c:if>
-				</div>
-			</div>
-
-			<div class="row mt-5">
-				<div class="col">
-					<div class="d-flex align-items-center">
-						<span class="fs20">当店へのご来店は？</span>
-						<span class="badge custom-badge-arbitrary">任意</span>
-					</div>
-				</div>
-			</div>
-
-			<%-- 来店回数区分 --%>
-
-			<div class="row mt-2">
-				<div class="col">
-					<div class="d-flex flex-wrap gap-2">
-						<c:forEach var="item" items="${CL_RAITENCOUNTKBN}" varStatus="status">
-							<div class="p-2 d-flex align-items-center raitencountkbn-box">
-								<input class="form-check-input raitencountkbn-radio" type="radio" name="nowSelectedRaitencountkbn_radio" value="${item.key}"
-									id="nowSelectedRaitencountkbn${status.index + 1}" ${FNCC60Form.nowSelectedRaitencountkbn != null 
-        							&& FNCC60Form.nowSelectedRaitencountkbn == item.key ? 'checked' : ''}>
-								<label class="form-check-label ms-2 mb-0 fs16"
-									for="nowSelectedRaitencountkbn${status.index + 1}">${item.value}</label>
-							</div>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-
-			<div class="row mt-5">
-				<div class="col">
-					<div class="d-flex align-items-center">
-						<span class="fs20 lh28" style="position: relative;">すでに日産車をお持ちでしたらお付き合いのある<br/>販売店の店舗名を教えてください<span class="badge custom-badge-required" style="position: absolute; top: 32px;">必須</span></span>
-					</div>
-				</div>
-			</div>
-			
-			<%-- WI未既納区分 --%>
-			
-			<div class="row mt-2">
-				<div class="col">
-					<div class="d-flex flex-wrap gap-2">
-						<c:forEach var="item" items="${CL_WIUNDELIVEREDKBN}" varStatus="status">
-							<div class="p-2 d-flex align-items-center wiundeliveredkbn-box">
-								<input class="form-check-input wiundeliveredkbn-radio" type="radio" name="nowSelectedWiundeliveredkbn_radio" value="${item.key}"
-									id="nowSelectedWiundeliveredkbn${status.index + 1}" ${FNCC60Form.nowSelectedWiundeliveredkbn != null 
-        							&& FNCC60Form.nowSelectedWiundeliveredkbn == item.key ? 'checked' : ''}>
-								<label class="form-check-label ms-2 mb-0 fs16"
-									for="nowSelectedWiundeliveredkbn${status.index + 1}">${item.value}</label>
-							</div>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-			
-			<div class="row mt-2">
-				<div class="col">
-					<select class="form-control" id="nowSelectedRelationtenpocd" name="nowSelectedRelationtenpocd"></select>
-				</div>
-			</div>
-
-			<div class="row mt-5">
-				<div class="col">
-					<button type="submit" class="btn btn-custom-black" disabled id="nextBtn">次へ</button>
-				</div>
-			</div>
-		</div>
-		
-	</div>
-	
 	<%-- お付き合いのある店舗選択肢リスト用data ( tenpocd, tenpomei ) --%>
-	<c:forEach var="tenpo" items="${FNCC60Form.tenpoList}">
+	<c:forEach var="tenpo" items="${FNSP60Form.tenpoList}">
 		<div class="tenpo-list" data-value="${tenpo.tenpocd}" data-label="${tenpo.tenpomei}"></div>
 	</c:forEach>
 
 	<%-- 入力中の値 --%>
-	<input type="hidden" id="raitencountkbnHidden" value="${FNCC60Form.nowSelectedRaitencountkbn}" />
-	<input type="hidden" id="wiundeliveredkbnHidden" value="${FNCC60Form.nowSelectedWiundeliveredkbn}" />
-	<input type="hidden" id="relationtenpocdHidden" value="${FNCC60Form.nowSelectedRelationtenpocd}" />
+	<input type="hidden" id="raitencountkbnHidden" value="${FNSP60Form.nowSelectedRaitencountkbn}" />
+	<input type="hidden" id="wiundeliveredkbnHidden" value="${FNSP60Form.nowSelectedWiundeliveredkbn}" />
+	<input type="hidden" id="relationtenpocdHidden" value="${FNSP60Form.nowSelectedRelationtenpocd}" />
 
 	<%-- サーバに送る値 --%>
 	<input type="hidden" name="nowSelectedRaitencountkbn" value="" />
 	<input type="hidden" name="nowSelectedWiundeliveredkbn" value="" />
-	
-</form:form>
 
+	<form:hidden path="considerFlg" value="${FNSP60Form.considerFlg}" />
+</form:form>
