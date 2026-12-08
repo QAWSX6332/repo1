@@ -1,371 +1,268 @@
-package jp.co.nissan.webapp.app.fnsp60;
+<%-- ご来店きっかけ画面 --%>
+<form:form id="SCSP3030"
+	action="${pageContext.request.contextPath}/FNSP60/displaySCSP6040"
+	autocomplete="off" name="form" method="post" modelAttribute="FNSP60Form">
+	<%-- ヘッダ --%>
+	<div class="header-bar d-flex justify-content-between align-items-center">
+		<div class="d-flex align-items-center">
+			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
+				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
+		</div>
+			<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+				<span class="header-trigger-label">ご来店きっかけ</span>
+				<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+					alt="ご来店きっかけ" class="header-trigger-icon" />
+				<div class="header-trigger-underline"></div>
+			</div>
+			<div class="header-gray-label mr20"><span class="header-black-label">1</span>/5</div>
+	</div>
+	<%-- ボディ --%>
+	<div class="center">
+		<div class="container-fluid">
+			<div class="row mt40 fs20 lh24">
+				<div class="col">
+					<div>ご来店されたきっかけを教えてください
+						<span class="badge custom-badge-arbitrary">任意</span>
+					</div>
+				</div>
+			</div>
+			<div class="row fs16 mt16">
+				<div class="col">
+					<span class="gray">複数回答可能</span>
+				</div>
+			</div>
+			<div class="row mt24">
+				<div class="col">
+					<div class="d-flex justify-content-center">
+						<div class="box">
+								<%-- 新車の場合 --%>
+								<div class="d-inline-flex align-content-center flex-wrap justify-content-start gap16">
+									<c:forEach var="item" items="${CL_RAITENKIKKAKE}" varStatus="status">
+										<div class="p-2 d-flex align-items-center raiten-trigger-box">
+											<input class="form-check-input raiten-trigger-checkbox" type="checkbox" name="raitenkikkake" value="${item.key}"
+												id="raitenkikkake${status.index + 1}" ${FNSP60Form.raitenkikkake != null 
+						  							&& fn:indexOf(fn:join(FNSP60Form.raitenkikkake, ','), item.key) != -1 ? 'checked' : ''}>
+											<label class="form-check-label raiten-trigger-label mx-2 fs16"
+												for="raitenkikkake${status.index + 1}">
+											</label>
+										</div>
+									</c:forEach>
+								</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="row mt40 fs20 lh24">
+				<div class="col">
+					<div>当店へのご来店は？
+						<span class="badge custom-badge-arbitrary">任意</span>
+					</div>
+				</div>
+			</div>
+			<div class="row mt-2">
+				<div class="col">
+					<div class="d-flex flex-wrap gap-2">
+						<c:forEach var="item" items="${CL_RAITENCOUNTKBN}" varStatus="status">
+							<div class="p-2 d-flex align-items-center raitencountkbn-box">
+								<input class="form-check-input raitencountkbn-radio" type="radio" name="nowSelectedRaitencountkbn_radio" value="${item.key}"
+									id="nowSelectedRaitencountkbn${status.index + 1}" ${FNCC60Form.nowSelectedRaitencountkbn != null 
+        							&& FNCC60Form.nowSelectedRaitencountkbn == item.key ? 'checked' : ''}>
+								<label class="form-check-label ms-2 mb-0 fs16"
+									for="nowSelectedRaitencountkbn${status.index + 1}">${item.value}</label>
+							</div>
+						</c:forEach>
+					</div>
+				</div>
+			</div>
 
-import java.text.ParseException;
-import java.util.List;
+			<div class="row mt40 fs20 lh24">
+				<div class="col">
+					<div>すでに日産車をお持ちでしたらお付き合いのある<br/>販売店の店舗名を教えてください
+						<span class="badge custom-badge-required-20">必須</span>
+					</div>
+				</div>
+			</div>
+			<%-- WI未既納区分 --%>
+			
+			<div class="row mt-2">
+				<div class="col">
+					<div class="d-flex flex-wrap gap-2">
+						<c:forEach var="item" items="${CL_WIUNDELIVEREDKBN}" varStatus="status">
+							<div class="p-2 d-flex align-items-center wiundeliveredkbn-box">
+								<input class="form-check-input wiundeliveredkbn-radio" type="radio" name="nowSelectedWiundeliveredkbn_radio" value="${item.key}"
+									id="nowSelectedWiundeliveredkbn${status.index + 1}" ${FNCC60Form.nowSelectedWiundeliveredkbn != null 
+        							&& FNCC60Form.nowSelectedWiundeliveredkbn == item.key ? 'checked' : ''}>
+								<label class="form-check-label ms-2 mb-0 fs16"
+									for="nowSelectedWiundeliveredkbn${status.index + 1}">${item.value}</label>
+							</div>
+						</c:forEach>
+					</div>
+				</div>
+			</div>
+			
+			<div class="row mt-2">
+				<div class="col">
+					<select class="form-control" id="nowSelectedRelationtenpocd" name="nowSelectedRelationtenpocd"></select>
+				</div>
+			</div>
+			<div class="row">
+				<div class="col">
+					<div class="d-flex justify-content-center">
+						<div class="b-area box">
+							<button type="submit" class="btn btn-custom-black" disabled id="nextBtn">次へ</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<form:hidden path="considerFlg" value="${FNSP60Form.considerFlg}" />
+</form:form>
 
-import javax.inject.Inject;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+<%-- walk-in 来店きっかけ画面 --%>
+<form:form id="SCCC6030"
+	action="${pageContext.request.contextPath}/FNCC60/displaySCCC6040"
+	autocomplete="off" name="form" method="post" modelAttribute="FNCC60Form">
+	<%-- ヘッダ --%>
+	<div class="header-bar d-flex justify-content-between align-items-center">
+		<div class="d-flex align-items-center">
+			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
+				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
+		</div>
+		<c:if test="${FNCC60Form.considerFlg == '0'}">
+			<div class="d-flex justify-content-around flex-grow-1">
+				<%-- 新車の場合 --%>
+				<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+					<span class="header-trigger-label">ご来店きっかけ</span>
+					<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+						alt="ご来店きっかけ" class="header-trigger-icon" />
+					<div class="header-trigger-underline"></div>
+				</div>
+				<span class="header-gray-label">ご希望車種</span>
+				<span class="header-gray-label">お客さま情報</span>
+				<span class="header-gray-label">ご確認</span>
+				<span class="header-gray-label">完了</span>
+			</div>
+		</c:if>
+	</div>
+	<%-- ボディ --%>
+	<div class="center">
+		<div class="fixed-container pt-5 pb-5">
+			<div class="row">
+				<div class="col">
+					<div class="d-flex align-items-center">
+						<span class="fs20">ご来店されたきっかけを教えてください​</span>
+						<span class="badge custom-badge-arbitrary">任意</span>
+					</div>
+				</div>
+			</div>
+			<div class="row">
+				<div class="col">
+					<span class="fs16 gray">複数回答可能</span>
+				</div>
+			</div>
+			<div class="row mt-2">
+				<div class="col">
+					<c:if test="${FNCC60Form.considerFlg == '0'}">
+						<%-- 新車の場合 --%>
+						<div class="d-inline-flex align-content-center flex-wrap justify-content-start gap-1">
+							<c:forEach var="item" items="${CL_WIRAITENKIKKAKE}" varStatus="status">
+								<div class="p-2 d-flex align-items-center raiten-trigger-box">
+									<input class="form-check-input raiten-trigger-checkbox" type="checkbox" name="raitenkikkake" value="${item.key}"
+										id="raitenkikkake${status.index + 1}"
+										${FNCC60Form.raitenkikkake != null && fn:indexOf(fn:join(FNCC60Form.raitenkikkake, ','), item.key) != -1 ? 'checked' : ''}>
+									<label class="form-check-label raiten-trigger-label mx-2 fs15"
+										for="raitenkikkake${status.index + 1}">
+										${item.value}
+									</label>
+								</div>
+							</c:forEach>
+						</div>
+					</c:if>
+				</div>
+			</div>
 
-import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.security.crypto.encrypt.TextEncryptor;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.SessionAttributes;
-import org.springframework.web.bind.support.SessionStatus;
+			<div class="row mt-5">
+				<div class="col">
+					<div class="d-flex align-items-center">
+						<span class="fs20">当店へのご来店は？</span>
+						<span class="badge custom-badge-arbitrary">任意</span>
+					</div>
+				</div>
+			</div>
 
-import jp.co.nissan.olcc01.domain.WiEccForm;
-import jp.co.nissan.olcc01.domain.model.TMycartenpo;
-import jp.co.nissan.olcc01.domain.model.WiKakuninBean;
-import jp.co.nissan.olcc01.domain.service.common.CarOutputBean;
-import jp.co.nissan.olcc01.domain.service.common.EccService;
-import jp.co.nissan.olcc01.domain.service.common.WiEccService;
-import jp.co.nissan.webapp.app.interceptor.NonAuth;
+			<%-- 来店回数区分 --%>
 
-@Controller
-@RequestMapping("FNSP60")
-@SessionAttributes(value = { "FNSP60Form" })
-public class FNSP60Controller {
+			<div class="row mt-2">
+				<div class="col">
+					<div class="d-flex flex-wrap gap-2">
+						<c:forEach var="item" items="${CL_RAITENCOUNTKBN}" varStatus="status">
+							<div class="p-2 d-flex align-items-center raitencountkbn-box">
+								<input class="form-check-input raitencountkbn-radio" type="radio" name="nowSelectedRaitencountkbn_radio" value="${item.key}"
+									id="nowSelectedRaitencountkbn${status.index + 1}" ${FNCC60Form.nowSelectedRaitencountkbn != null 
+        							&& FNCC60Form.nowSelectedRaitencountkbn == item.key ? 'checked' : ''}>
+								<label class="form-check-label ms-2 mb-0 fs16"
+									for="nowSelectedRaitencountkbn${status.index + 1}">${item.value}</label>
+							</div>
+						</c:forEach>
+					</div>
+				</div>
+			</div>
 
+			<div class="row mt-5">
+				<div class="col">
+					<div class="d-flex align-items-center">
+						<span class="fs20 lh28" style="position: relative;">すでに日産車をお持ちでしたらお付き合いのある<br/>販売店の店舗名を教えてください<span class="badge custom-badge-required" style="position: absolute; top: 32px;">必須</span></span>
+					</div>
+				</div>
+			</div>
+			
+			<%-- WI未既納区分 --%>
+			
+			<div class="row mt-2">
+				<div class="col">
+					<div class="d-flex flex-wrap gap-2">
+						<c:forEach var="item" items="${CL_WIUNDELIVEREDKBN}" varStatus="status">
+							<div class="p-2 d-flex align-items-center wiundeliveredkbn-box">
+								<input class="form-check-input wiundeliveredkbn-radio" type="radio" name="nowSelectedWiundeliveredkbn_radio" value="${item.key}"
+									id="nowSelectedWiundeliveredkbn${status.index + 1}" ${FNCC60Form.nowSelectedWiundeliveredkbn != null 
+        							&& FNCC60Form.nowSelectedWiundeliveredkbn == item.key ? 'checked' : ''}>
+								<label class="form-check-label ms-2 mb-0 fs16"
+									for="nowSelectedWiundeliveredkbn${status.index + 1}">${item.value}</label>
+							</div>
+						</c:forEach>
+					</div>
+				</div>
+			</div>
+			
+			<div class="row mt-2">
+				<div class="col">
+					<select class="form-control" id="nowSelectedRelationtenpocd" name="nowSelectedRelationtenpocd"></select>
+				</div>
+			</div>
+
+			<div class="row mt-5">
+				<div class="col">
+					<button type="submit" class="btn btn-custom-black" disabled id="nextBtn">次へ</button>
+				</div>
+			</div>
+		</div>
+		
+	</div>
 	
-	@Inject
-	WiEccService wiEccService;
-	@Inject
-	EccService eccService;
+	<%-- お付き合いのある店舗選択肢リスト用data ( tenpocd, tenpomei ) --%>
+	<c:forEach var="tenpo" items="${FNCC60Form.tenpoList}">
+		<div class="tenpo-list" data-value="${tenpo.tenpocd}" data-label="${tenpo.tenpomei}"></div>
+	</c:forEach>
 
-	/** logger */
-	private static Logger logger = LoggerFactory.getLogger(FNSP60Controller.class);
+	<%-- 入力中の値 --%>
+	<input type="hidden" id="raitencountkbnHidden" value="${FNCC60Form.nowSelectedRaitencountkbn}" />
+	<input type="hidden" id="wiundeliveredkbnHidden" value="${FNCC60Form.nowSelectedWiundeliveredkbn}" />
+	<input type="hidden" id="relationtenpocdHidden" value="${FNCC60Form.nowSelectedRelationtenpocd}" />
+
+	<%-- サーバに送る値 --%>
+	<input type="hidden" name="nowSelectedRaitencountkbn" value="" />
+	<input type="hidden" name="nowSelectedWiundeliveredkbn" value="" />
 	
-	@ModelAttribute
-	public FNSP60Form setUpForm() {
-		FNSP60Form form = new FNSP60Form();
-		return form;
-	}
-	
-	/**
-	 * walk-in ユーザファーストビュー表示前処理
-	 */
-	@NonAuth
-	@RequestMapping(value = "displaySCSP6020")
-	public String displaySCSP6020(
-			FNSP60Form form, BindingResult result, Model model,
-			HttpServletRequest request, HttpServletResponse response,
-			SessionStatus sessionStatus) throws ParseException {
+</form:form>
 
-		// リクエストとセッションをキャッシュから復元しないようにする
-		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-		response.setHeader("Pragma", "no-cache");
-		response.setHeader("Expires", "0");
-
-		//////////////////////////////////////////////////
-		// リクエストパラメータからフォームを作成する
-		//////////////////////////////////////////////////
-
-		FNSP60Form newForm = null;
-		
-		try {
-			
-			String encParam = request.getParameter("p");
-			WiEccForm decrypted = wiEccService.getDecryptedParameters(encParam);
-			newForm = new FNSP60Form();
-			org.springframework.beans.BeanUtils.copyProperties(decrypted, newForm);
-			// tokenをsessionに保存
-			request.getSession().setAttribute("token",
-					new java.text.SimpleDateFormat("yyyyMMddHHmmss").format(new java.util.Date()));
-		
-		} catch (IllegalArgumentException e) {
-			
-			// 2次元コードの有効期限切れ
-			logger.warn("token error due to 2D code expiration");
-			return "common/error/expiredTokenError";
-			
-		} catch (Exception e) {
-		
-			// パラメータ不正
-			logger.warn("a system error occurs due to an invalid parameter.");
-			return "common/error/systemError";
-			
-		}
-		
-		// 暗号化／復号化オブジェクトを生成
-		TextEncryptor encryptor = wiEccService.getEncryptor();
-		if (encryptor == null) {
-			// 生成できない場合はシステムエラー
-			logger.error("Failed to get encryptor");
-			return "common/error/systemError";
-		}
-		
-		String hansyacd = encryptor.encrypt(newForm.getHansyaCd());
-		
-		// お付き合いのある店舗リストをDBから取得してformに保存
-		List<TMycartenpo> tenpoList = wiEccService.getTenpoList(hansyacd);
-		newForm.setTenpoList(tenpoList);
-		
-		// 車種リストをDBから取得してformに保存
-		List<CarOutputBean> nissanCarList = eccService.getNissanCarList();
-		newForm.setCarList(nissanCarList);
-		
-		// 新しいフォームをモデルにセット
-		model.addAttribute("FNCC60Form", newForm);
-
-		// walk-in ユーザファーストビュー画面を表示
-		return "FNSP60/SCSP6020";
-	}
-	
-	/**
-	 * ご覧いただきありがとうございます画面表示前処理
-	 */
-	@NonAuth
-	@RequestMapping(value = "displaySCSP6020close")
-	public String displaySCSP6020close(
-			FNSP60Form form, BindingResult result, Model model,
-			HttpServletRequest request, HttpServletResponse response,
-			SessionStatus sessionStatus) throws ParseException {
-
-		// このままブラウザを閉じてスタッフにお伝えください画面へ
-		return "FNSP60/SCSP6020C";
-		
-	}
-	/**
-	 * walk-in 来店きっかけ画面遷移前処理 (同意して次へ押下時)
-	 */
-	@RequestMapping(value = "displaySCSP6030", method = RequestMethod.POST)
-	public String displaySCSP3030(
-			FNSP60Form form, BindingResult result, Model model,
-			HttpServletRequest request, HttpServletResponse response,
-			SessionStatus sessionStatus) throws ParseException {
-		
-		// リクエストとセッションをキャッシュから復元しないようにする
-		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-		response.setHeader("Pragma", "no-cache");
-		response.setHeader("Expires", "0");
-		
-		// セッション情報のチェック
-		if (StringUtils.isEmpty(form.getConsiderFlg())) {
-			// CAファーストビューを経由していない可能性があるのでリダイレクト
-			logger.error("Session does not has considerFlg.");
-			return "common/error/systemError";
-		}
-
-		// 暗号化／復号化オブジェクトを生成
-		TextEncryptor encryptor = wiEccService.getEncryptor();
-		if (encryptor == null) {
-			// 生成できない場合はシステムエラー
-			logger.error("Failed to get encryptor");
-			return "common/error/systemError";
-		}
-	
-		// 復号化
-		String hansyacd = encryptor.decrypt(form.getHansyaCd());
-		String tenpocd = encryptor.decrypt(form.getTenpoCd());
-		String jugyoincd = encryptor.decrypt(form.getJugyoincd());
-		
-		try {
-
-			// WIアンケートを新規作成してWIアンケートコードを取得
-			String wiqucd = wiEccService.createNewQuestionnaire(hansyacd, tenpocd, jugyoincd);
-			// WIアンケートコードを暗号化してフォームに保存
-			form.setWiqucd(encryptor.encrypt(wiqucd));
-			
-		} catch (Exception e) {
-			
-			// WIアンケートの新規作成に失敗
-			e.printStackTrace();
-			logger.error("failed to create WI questionnaire hansyacd={}, tenpocd={}", hansyacd, tenpocd);
-			return "common/error/systemError";
-			
-		}
-		
-		// walk-in 来店きっかけ画面を表示
-		return "FNSP60/SCSP6020";
-	
-	}
-	
-	/**
-	 * walk-in ご希望車種画面遷移前処理
-	 */
-	@RequestMapping(value = "displaySCSP6040", method = RequestMethod.POST)
-	public String displaySCSP6040(
-			FNSP60Form form, BindingResult result, Model model,
-			HttpServletRequest request, HttpServletResponse response,
-			SessionStatus sessionStatus) throws ParseException {
-
-		// リクエストとセッションをキャッシュから復元しないようにする
-		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-		response.setHeader("Pragma", "no-cache");
-		response.setHeader("Expires", "0");
-		
-		//---------------
-		// 入力チェック
-		//---------------
-
-		if (!wiEccService.checkWiRaitenkikkake(form)) {
-			return "common/error/systemError";
-		}
-		
-		//---------------
-		// DB保存
-		//---------------
-		
-		try {
-			
-			wiEccService.saveRaitenkikkake(form);
-			
-		} catch (Exception e) {
-			
-			logger.error("failed to save raitenkikkake");
-			return "common/error/systemError";
-			
-		}
-		
-		// walk-in ご希望車種画面を表示
-		return "FNSP60/SCSP6040";
-		
-	}
-	
-	/**
-	 * walk-in お客さま情報画面遷移前処理
-	 */
-	@RequestMapping(value = "displaySCSP6050")
-	public String displaySCSP6050(
-			FNSP60Form form, BindingResult result, Model model,
-			HttpServletRequest request, HttpServletResponse response,
-			SessionStatus sessionStatus) throws ParseException {
-
-		// リクエストとセッションをキャッシュから復元しないようにする
-		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-		response.setHeader("Pragma", "no-cache");
-		response.setHeader("Expires", "0");
-
-		//---------------
-		// 入力チェック
-		//---------------
-		
-		if (!wiEccService.checkWiSyasyu(form)) {
-			return "common/error/systemError";
-		}
-		
-		//---------------
-		// DB保存
-		//---------------
-		
-		try {
-			
-			wiEccService.saveSyasyu(form);
-			
-		} catch (Exception e) {
-			
-			logger.error("failed to save syasyu");
-			return "common/error/systemError";
-		
-		}
-
-		// walk-in お客さま情報画面を表示
-		return "FNSP60/SCSP6050";
-		
-	}
-	
-	/**
-	 * walk-in ご確認画面遷移前処理
-	 */
-	@RequestMapping(value = "displaySCSP6060", method = RequestMethod.POST)
-	public String displaySCSP6060(
-			FNSP60Form form, BindingResult result, Model model,
-			HttpServletRequest request, HttpServletResponse response,
-			SessionStatus sessionStatus) throws ParseException {
-		
-		// リクエストとセッションをキャッシュから復元しないようにする
-		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-		response.setHeader("Pragma", "no-cache");
-		response.setHeader("Expires", "0");
-		
-		//--------------------
-		// 入力チェック
-		//--------------------
-		
-		if (!wiEccService.checkWiCustomer(form)) {
-			return "common/error/systemError";
-		}
-
-		//--------------------
-		// DB保存
-		//--------------------
-		
-		try {
-			
-			wiEccService.saveOkyakusama(form);
-		
-		} catch (Exception e) {
-			
-			logger.warn("failed to save okyakusama");
-			return "common/error/systemError";
-			
-		}
-
-		//--------------------
-		// ご確認画面情報取得
-		//--------------------
-		
-		// 暗号化／復号化オブジェクトを生成
-		TextEncryptor encryptor = wiEccService.getEncryptor();
-		if (encryptor == null) {
-			// 生成できない場合はシステムエラー
-			logger.error("Failed to get encryptor");
-			return "common/error/systemError";
-		}
-		
-		// WIアンケートコードを復号化
-		String decWiqucd = encryptor.decrypt(form.getWiqucd());
-		// 確認画面用の情報を取得
-		WiKakuninBean kakunin = wiEccService.loadKakunin(decWiqucd);
-		// モデルにセット
-		model.addAttribute("wiKakunin", kakunin);
-
-		// walk-in ご確認画面を表示
-		return "FNSP60/SCSP6060";
-		
-	}
-	
-	/**
-	 * walk-in 完了画面遷移前処理
-	 */
-	@RequestMapping(value = "displaySCSP6070", method = RequestMethod.POST)
-	public String displaySCSP6070(
-			FNSP60Form form, BindingResult result, Model model,
-			HttpServletRequest request, HttpServletResponse response,
-			SessionStatus sessionStatus) throws ParseException {
-		
-		// リクエストとセッションをキャッシュから復元しないようにする
-		response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-		response.setHeader("Pragma", "no-cache");
-		response.setHeader("Expires", "0");
-		
-		//--------------------
-		// DB保存
-		//--------------------
-
-		try {
-
-			// WIアンケ―ト保存
-			wiEccService.okyakusamaHozon(form);
-			
-		} catch (Exception e) {
-
-			logger.error("failed to update WI questionnaire status to answered");
-			return "common/error/systemError";
-
-		}
-
-		// walk-in 完了画面を表示
-		return "FNSP60/SCCC6070";
-		
-		
-	}
-	
-}
