@@ -1,1 +1,3 @@
-[...document.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth).forEach(e => console.log(Math.round(e.getBoundingClientRect().right), e));
+// tokenをsessionに保存（SessionInterceptorの有効期限チェック用：yyyyMMddHHmmss）
+session.setAttribute("token",
+        new java.text.SimpleDateFormat("yyyyMMddHHmmss").format(new java.util.Date()));
