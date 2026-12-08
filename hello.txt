@@ -1,21 +1,74 @@
-/* ラジオボタン：黒枠・上下中央（Bootstrapより優先させるためクラスを重ねる） */
+/* ご来店回数・お付き合い有無：枠（iPad版 .raitencountkbn-box / .wiundeliveredkbn-box を2列用に） */
+.raitencountkbn-box,
+.wiundeliveredkbn-box {
+    width: calc(50% - 4px);
+    height: 48px;
+    cursor: pointer;
+    background: #fff;
+    color: #222;
+    border: 1px solid black;
+    border-radius: 4px;
+    padding: 0 8px !important;
+}
+.raitencountkbn-box:active,
+.wiundeliveredkbn-box:active {
+    outline: 4px solid #5485F0;
+    box-shadow: none !important;
+}
+.raitencountkbn-box label,
+.wiundeliveredkbn-box label {
+    white-space: nowrap;
+    margin: 0 0 0 4px !important;
+}
+
+/* 選択済みの枠：黒背景＋白文字 */
+.raitencountkbn-box.selected,
+.wiundeliveredkbn-box.selected {
+    background-color: black;
+    color: white;
+}
+
+/* ラジオボタン本体（iPad版と同じ：白背景・黒枠・16px） */
 .form-check-input.raitencountkbn-radio,
 .form-check-input.wiundeliveredkbn-radio {
-    border: 1px solid #000;
-    margin-top: 0;          /* Bootstrapの margin-top:.25em を打ち消し → 上下中央 */
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    border: 1px solid black;
+    border-radius: 50%;
+    background-color: white;
+    background-image: none;
+    cursor: pointer;
+    box-shadow: none;
+    position: relative;
+    margin: 0;
     flex-shrink: 0;
 }
 
-/* 選択時（青 → 黒） */
+/* 選択時・フォーカス時も白背景・黒枠のまま（Bootstrapの青を消す） */
 .form-check-input.raitencountkbn-radio:checked,
-.form-check-input.wiundeliveredkbn-radio:checked {
-    background-color: #000;
-    border-color: #000;
-}
-
-/* フォーカス時に青い枠が出ないように */
+.form-check-input.wiundeliveredkbn-radio:checked,
 .form-check-input.raitencountkbn-radio:focus,
 .form-check-input.wiundeliveredkbn-radio:focus {
-    border-color: #000;
+    outline: none;
     box-shadow: none;
+    border: 1px solid black;
+    background-color: white;
+    background-image: none;
+}
+
+/* 選択時の中の黒丸 */
+.raitencountkbn-radio:checked::after,
+.wiundeliveredkbn-radio:checked::after {
+    content: "";
+    display: block;
+    width: 8px;
+    height: 8px;
+    background-color: black;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
 }
