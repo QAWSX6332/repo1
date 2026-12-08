@@ -1,315 +1,335 @@
-<%-- Wi ご希望車種画面 --%>
-<form:form id="SCSP6040"
-	action="${pageContext.request.contextPath}/FNSP60/displaySCSP6050"
-	autocomplete="off" name="form" method="post" modelAttribute="FNSP60Form">
-	<%-- 車両リスト（Controllerが Model に載せる場所が違う場合はこの1行だけ直す） --%>
-	<c:set var="carList" value="${FNSP60Form.carList}" />
-	<%-- ヘッダ --%>
-	<div class="header-bar d-flex justify-content-between align-items-center">
-		<div class="d-flex align-items-center">
-			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
-				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
-		</div>
-		<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
-			<span class="header-trigger-label">ご希望車種</span>
-			<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
-				alt="ご来店きっかけ" class="header-trigger-icon" />
-			<div class="header-trigger-underline"></div>
-		</div>
-		<div class="header-gray-label mr20"><span class="header-black-label">2</span>/5</div>
-	</div>
-	<%-- ボディ --%>
-	<div class="center">
-		<div class="container-fluid">
-			<%-- 購入予定時期 --%>
-			<div class="row fs20 lh24 mt40">
-				<div class="col">
-					<div>おクルマのご購入予定を<span class="pbr"><br></span>教えてください
-						<span class="badge custom-badge-required-20">必須</span>
-					</div>
-				</div>
-			</div>
-			<div class="row mt-4">
-				<div class="col">
-					<div class="d-flex flex-wrap gap-2">
-						<c:forEach var="item" items="${CL_PURCHASEPLANDATEKBN}" varStatus="status">
-							<div class="p-2 d-flex align-items-center purchaseplandatekbn-box">
-								<input class="form-check-input purchaseplandatekbn-radio" type="radio"
-									name="nowSelectedPurchaseplandatekbn_radio" value="${item.key}"
-									id="nowSelectedPurchaseplandatekbn${status.index + 1}"
-									${FNSP60Form.nowSelectedPurchaseplandatekbn != null
-										&& FNSP60Form.nowSelectedPurchaseplandatekbn == item.key ? 'checked' : ''}>
-								<label class="form-check-label ms-2 mb-0 fs16"
-									for="nowSelectedPurchaseplandatekbn${status.index + 1}">${item.value}</label>
-							</div>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
+/* ==========================================================
+   SCSP6040.css  walk-in ご希望車種画面（スマホ版 / 幅320px基準）
+   ベース：SCCC6040.css（iPad版）をスマホ幅に調整
+   ========================================================== */
 
-			<%-- 興味のある車種 --%>
-			<div class="row fs20 lh24 mt40">
-				<div class="col">
-					<div>ご興味のある車種を教えて<span class="pbr"><br></span>ください（3台まで）
-						<span class="badge custom-badge-required-20">必須</span>
-					</div>
-				</div>
-			</div>
-			<div class="row mt40">
-				<div class="col">
-					<div class="top-line-red"></div>
-					<span data-num="1" class="fs20">電気自動車</span>
-				</div>
-			</div>
+/* ---------- 車種の上に表示する線（赤） ---------- */
+.top-line-red {
+    width: 40px;
+    height: 3px;
+    background-color: #C3002F;
+    margin-bottom: 4px;
+}
 
-			<div class="row mt-2">
-				<div class="col">
-					<div class="d-inline-flex flex-wrap gap16">
-						<c:forEach var="car" items="${carList}" varStatus="syasyuStatus">
-							<c:if test="${car.category == '1'}">
-								<div class="item" data-ctg="${car.category}">
-									<div class="car-img">
-										<img src="/images/carImages/${car.code}.gif"
-											class="img-fluid"
-											alt="${car.name}" data-carid="${car.code}">
-										<span class="icon-mark">
-											<span class="material-symbols-outlined">add</span>
-										</span>
-									</div>
-									<div class="car-name">${f:h(car.name)}</div>
-									<div class="car-underline"></div>
-								</div>
-							</c:if>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-			<div class="row mt40">
-				<div class="col">
-					<div class="top-line-red"></div>
-					<span data-num="1" class="fs20">コンパクトカー</span>
-				</div>
-			</div>
-			<div class="row mt-2">
-				<div class="col">
-					<div class="d-inline-flex flex-wrap gap-2">
-						<c:forEach var="car" items="${carList}" varStatus="syasyuStatus">
-							<c:if test="${car.category == '2'}">
-								<div class="item" data-ctg="${car.category}">
-									<div class="car-img">
-										<img src="/images/carImages/${car.code}.gif"
-											class="img-fluid"
-											alt="${car.name}" data-carid="${car.code}">
-										<span class="icon-mark">
-											<span class="material-symbols-outlined">add</span>
-										</span>
-									</div>
-									<div class="car-name">${f:h(car.name)}</div>
-									<div class="car-underline"></div>
-								</div>
-							</c:if>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-			<div class="row mt40">
-				<div class="col">
-					<div class="top-line-red"></div>
-					<span data-num="1" class="fs20">軽自動車</span>
-				</div>
-			</div>
-			<div class="row mt-2">
-				<div class="col">
-					<div class="d-inline-flex flex-wrap gap-2">
-						<c:forEach var="car" items="${carList}" varStatus="syasyuStatus">
-							<c:if test="${car.category == '3'}">
-								<div class="item" data-ctg="${car.category}">
-									<div class="car-img">
-										<img src="/images/carImages/${car.code}.gif"
-											class="img-fluid"
-											alt="${car.name}" data-carid="${car.code}">
-										<span class="icon-mark">
-											<span class="material-symbols-outlined">add</span>
-										</span>
-									</div>
-									<div class="car-name">${f:h(car.name)}</div>
-									<div class="car-underline"></div>
-								</div>
-							</c:if>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-			<div class="row mt40">
-				<div class="col">
-					<div class="top-line-red"></div>
-					<span data-num="1" class="fs20">ミニバン/ワゴン</span>
-				</div>
-			</div>
-			<div class="row mt-2">
-				<div class="col">
-					<div class="d-inline-flex flex-wrap gap-2">
-						<c:forEach var="car" items="${carList}" varStatus="syasyuStatus">
-							<c:if test="${car.category == '4'}">
-								<div class="item" data-ctg="${car.category}">
-									<div class="car-img">
-										<img src="/images/carImages/${car.code}.gif"
-											class="img-fluid"
-											alt="${car.name}" data-carid="${car.code}">
-										<span class="icon-mark">
-											<span class="material-symbols-outlined">add</span>
-										</span>
-									</div>
-									<div class="car-name">${f:h(car.name)}</div>
-									<div class="car-underline"></div>
-								</div>
-							</c:if>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-			<div class="row mt40">
-				<div class="col">
-					<div class="top-line-red"></div>
-					<span data-num="1" class="fs20">SUV</span>
-				</div>
-			</div>
-			<div class="row mt-2">
-				<div class="col">
-					<div class="d-inline-flex flex-wrap gap-2">
-						<c:forEach var="car" items="${carList}" varStatus="syasyuStatus">
-							<c:if test="${car.category == '5'}">
-								<div class="item" data-ctg="${car.category}">
-									<div class="car-img">
-										<img src="/images/carImages/${car.code}.gif"
-											class="img-fluid"
-											alt="${car.name}" data-carid="${car.code}">
-										<span class="icon-mark">
-											<span class="material-symbols-outlined">add</span>
-										</span>
-									</div>
-									<div class="car-name">${f:h(car.name)}</div>
-									<div class="car-underline"></div>
-								</div>
-							</c:if>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-			<div class="row mt40">
-				<div class="col">
-					<div class="top-line-red"></div>
-					<span data-num="1" class="fs20">スポーツ&amp;スペシャリティ</span>
-				</div>
-			</div>
-			<div class="row mt-2">
-				<div class="col">
-					<div class="d-inline-flex flex-wrap gap-2">
-						<c:forEach var="car" items="${carList}" varStatus="syasyuStatus">
-							<c:if test="${car.category == '6'}">
-								<div class="item" data-ctg="${car.category}">
-									<div class="car-img">
-										<img src="/images/carImages/${car.code}.gif"
-											class="img-fluid"
-											alt="${car.name}" data-carid="${car.code}">
-										<span class="icon-mark">
-											<span class="material-symbols-outlined">add</span>
-										</span>
-									</div>
-									<div class="car-name">${f:h(car.name)}</div>
-									<div class="car-underline"></div>
-								</div>
-							</c:if>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-			<div class="row mt40">
-				<div class="col">
-					<div class="top-line-red"></div>
-					<span data-num="1" class="fs20">セダン</span>
-				</div>
-			</div>
-			<div class="row mt-2" style="margin-bottom: 2px;">
-				<div class="col">
-					<div class="d-inline-flex flex-wrap gap-2">
-						<c:forEach var="car" items="${carList}" varStatus="syasyuStatus">
-							<c:if test="${car.category == '7'}">
-								<div class="item" data-ctg="${car.category}">
-									<div class="car-img">
-										<img src="/images/carImages/${car.code}.gif"
-											class="img-fluid"
-											alt="${car.name}" data-carid="${car.code}">
-										<span class="icon-mark">
-											<span class="material-symbols-outlined">add</span>
-										</span>
-									</div>
-									<div class="car-name">${f:h(car.name)}</div>
-									<div class="car-underline"></div>
-								</div>
-							</c:if>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-	<footer class="fixed-footer">
-		<div class="fixed-footer-container">
-			<div class="d-flex align-items-center justify-content-around gap16">
-				<input type="submit" id="backBtn" value="戻る" class="btn btn-custom-white" />
-				<button type="button" class="btn btn-custom-white position-relative"
-					disabled id="selectingBtn" data-bs-toggle="modal"
-					data-bs-target="#selected-modal">
-					選択中 <span class="badge-selected-red d-none" id="selectedCountBadge">0</span>
-				</button>
-				<input type="submit" id="nextBtn" value="次へ"
-					class="btn btn-custom-black" disabled />
-			</div>
-		</div>
-	</footer>
-	<%-- 車両の名前を格納するリスト用data ( code, name ) --%>
-	<c:forEach var="car" items="${carList}">
-		<div class="car-item" data-code="${car.code}" data-name="${car.name}"></div>
-	</c:forEach>
-	<%-- 入力中の値 --%>
-	<input type="hidden" id="purchaseplandatekbnHidden" value="${FNSP60Form.nowSelectedPurchaseplandatekbn}" />
-	<%-- サーバに送る値 --%>
-	<input type="hidden" name="nowSelectedPurchaseplandatekbn" value="" />
-	<%-- 選択された車両（カンマ区切り） --%>
-	<input type="hidden" name="syasyu" value="${f:h(FNSP60Form.syasyu)}">
-</form:form>
-<%-- 選択中ダイアログ --%>
-<div class="modal fade" id="selected-modal" tabindex="-1"
-	aria-labelledby="selected-modal-label" aria-hidden="true">
-	<div class="modal-dialog selected-modal-dialog modal-dialog-centered">
-		<div class="modal-content selected-modal-content">
-			<div class="modal-body">
-				<div class="container-fluid">
-					<div class="row">
-						<div class="col">
-							<div class="d-flex justify-content-center align-items-start fs16 lh20 mb16">
-								<span class="material-symbols-outlined" style="font-size: 20px; width: 18px; height:20px;">close</span><span>を押すとリストから削除できます</span>
-							</div>
-						</div>
-					</div>
-					<div class="row">
-						<div class="col">
-							<div id="selected-car-area"
-								class="d-flex flex-column justify-content-center align-items-center gap-2">
-							</div>
-						</div>
-					</div>
-					<div class="row">
-						<div class="col">
-							<div class="d-flex justify-content-center align-items-center mt16">
-								<button type="button" class="btn btn-custom-white"
-									data-bs-dismiss="modal">閉じる</button>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-</div>
+/* ---------- 固定フッタ（共通CSSに同じ定義があれば重複するだけ） ---------- */
+.fixed-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: 100%;
+    height: 96px;
+    background-color: #EFEFEF;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+.fixed-footer .fixed-footer-container {
+    width: 100%;
+    padding: 0 16px;
+    box-sizing: border-box;
+}
+/* ボディ部分がフッターに隠れないようにする */
+.center {
+    padding-bottom: 96px;
+}
+
+/* ---------- フッタのボタン（戻る／選択中／次へ の3つを横に並べる） ---------- */
+.fixed-footer .btn.btn-custom-black,
+.fixed-footer .btn.btn-custom-white {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    height: 48px;
+    font-size: 16px;
+    font-weight: 500;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* ---------- 購入予定時期（6030 の raitencountkbn と同じ見た目） ---------- */
+.purchaseplandatekbn-box {
+    display: flex;
+    align-items: center;
+    width: calc(50% - 4px);
+    height: 48px;
+    box-sizing: border-box;
+    background: #fff;
+    color: #222;
+    border: 1px solid #000;
+    border-radius: 4px;
+    padding: 0 8px !important;
+    cursor: pointer;
+}
+/* 選択後：黒地に白文字 */
+.purchaseplandatekbn-box.selected {
+    background-color: #000;
+    color: #fff;
+}
+.purchaseplandatekbn-box .form-check-label {
+    margin-left: 4px !important;
+    white-space: normal;      /* 「現在購入予定なし」は設計書どおり2行に折り返す */
+    line-height: 1.2;
+    color: inherit;
+    cursor: pointer;
+}
+/* ラジオの丸：16px・白地・黒枠 */
+.form-check-input.purchaseplandatekbn-radio[type="radio"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    background-color: #fff;
+    background-image: none;
+    border: 1px solid #000;
+    border-radius: 50%;
+    box-shadow: none;
+    cursor: pointer;
+    position: relative;
+}
+/* 選択時：中央に黒い点 8px（青は出さない） */
+.form-check-input.purchaseplandatekbn-radio[type="radio"]:checked {
+    background-color: #fff;
+    background-image: none;
+    border-color: #000;
+}
+.form-check-input.purchaseplandatekbn-radio[type="radio"]:checked::after {
+    content: "";
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #000;
+    transform: translate(-50%, -50%);
+}
+.form-check-input.purchaseplandatekbn-radio[type="radio"]:focus,
+.form-check-input.purchaseplandatekbn-radio[type="radio"]:active {
+    outline: none;
+    box-shadow: none;
+    border-color: #000;
+}
+
+/* ---------- 車種を格納するエリア（1行に2台） ---------- */
+.item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    position: relative;
+    cursor: pointer;
+    width: calc(50% - 8px);
+}
+
+/* 画像部分の親 */
+.car-img {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+
+/* 画像自体（右側に「＋」アイコンの分 24px 空ける） */
+.car-img img {
+    display: block;
+    width: calc(100% - 24px);
+    height: auto;
+    /* 画像のドラッグ禁止 */
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+/* アイコンを画像右上に重ねる */
+.icon-mark {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+/* アイコンを太くする */
+.icon-mark .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 700, 'GRAD' 0, 'opsz' 24;
+    font-weight: 700;
+}
+
+/* チェックされていたら緑にする */
+.car-img.checked .icon-mark .material-symbols-outlined {
+    color: #0A8035;
+}
+
+/* クルマ名 */
+.car-name {
+    width: calc(100% - 24px);
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+}
+.item.checked .car-name {
+    color: #0A8035 !important;
+    font-weight: 600;
+}
+
+/* 下線 */
+.car-underline {
+    width: calc(100% - 24px);
+    height: 2px;
+    background-color: #CCCCCC !important;
+    margin-top: 8px;
+    margin-bottom: 0;
+}
+.item.checked .car-underline {
+    background-color: #0A8035 !important;
+    height: 2px;
+}
+
+/* ---------- 選択中ダイアログ ---------- */
+.modal-dialog {
+    margin-left: auto;
+    margin-right: auto;
+    width: auto;
+    max-width: 90vw;
+}
+.modal-body {
+    margin: 16px 12px !important;
+    padding: 16px 0 !important;
+}
+.selected-modal-dialog {
+    width: 90vw;
+    max-width: 90vw;
+    max-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.selected-modal-content {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100vh;
+}
+#selected-car-area {
+    flex-direction: column !important;   /* 縦並び */
+}
+.gap-24 > *:not(:last-child) {
+    margin-right: 0;
+}
+
+/* 画像自体 */
+.selected-car-img {
+    width: 160px;
+    height: auto;
+    display: block;
+    object-fit: contain;
+    object-position: center;
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+/* ×アイコン */
+.selected-car-remove {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    cursor: pointer;
+    z-index: 2;
+    color: #000;
+    background: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+/* アイコンフォント指定＋サイズ */
+.selected-car-remove .material-symbols-outlined {
+    font-size: 24px;
+    line-height: 24px;
+    font-weight: 800;
+    font-variation-settings: 'wght' 400;
+}
+
+/* 車名ラベル */
+.selected-car-label {
+    margin-top: 12px;
+    font-size: 16px;
+    font-weight: 500;
+    text-align: center;
+    word-break: break-all;
+}
+
+/* 下線 */
+.selected-car-underline {
+    margin-top: 10px;
+    width: 100%;
+    height: 2px;
+    background: #CCCCCC;
+    border: none;
+}
+
+/* 画像ボックス */
+.selected-car-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    cursor: pointer;
+    margin: 12px 0 24px 0;
+}
+
+/* ダイアログ内のボタン */
+.modal .btn.btn-custom-black {
+    font-size: 18px;
+    font-weight: 600;
+    width: 130px;
+    height: 48px;
+}
+.modal .btn.btn-custom-white {
+    font-size: 18px;
+    font-weight: 600;
+    width: 130px;
+    height: 48px;
+}
+
+/* ---------- 選択中ボタンに付けるバッジ ---------- */
+.badge-selected-red {
+    position: absolute;
+    top: -8px;     /* ボタンの上端より8px上に */
+    right: -8px;   /* ボタンの右端より8px右に */
+    width: 26px;
+    height: 26px;
+    background-color: #e53935;
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 16px;
+    padding-bottom: 2px;
+    z-index: 1;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
