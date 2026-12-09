@@ -20,7 +20,7 @@
 		<div class="container-fluid text-center">
 			<div class="d-flex flex-column justify-content-center align-items-center thanks-box">
 				<span class="fs18 lh24 fw500">ご協力ありがとうございました</span>
-				<span class="fs16 fw300 mt24 thanks-sub">このままブラウザを<span class="pbr"><br></span>閉じてスタッフにお伝えください。</span>
+				<span class="fs16 lh20 fw300 mt24">このままブラウザを<span class="pbr"><br></span>閉じてスタッフにお伝えください。</span>
 			</div>
 		</div>
 	</div>
