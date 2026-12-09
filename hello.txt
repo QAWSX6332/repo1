@@ -1,105 +1,19 @@
-SCCC6070jsp:
-<%-- walk-in 完了画面 --%>
-<form:form id="SCCC6070" action="" autocomplete="off"
-	name="form" method="post" modelAttribute="FNCC60Form">
-	<%-- ヘッダ 通常--%>
-	<div id="nh">
-		<div class="header-bar d-flex justify-content-between align-items-center">
-			<div class="d-flex align-items-center">
-				<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
-					alt="Nissan_2020_logo" class="header-icon" />
-			</div>
-			<c:if test="${FNCC60Form.considerFlg == '0'}">
-				<div class="d-flex justify-content-around flex-grow-1">
-					<%-- 新車の場合 --%>
-					<span class="header-gray-label">ご来店きっかけ</span>
-					<span class="header-gray-label">おクルマ情報</span>
-					<span class="header-gray-label">お客さま情報</span>
-					<span class="header-gray-label">ご確認</span>
-					<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
-						<span class="header-trigger-label">完了</span>
-						<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
-							alt="完了" class="header-trigger-icon" />
-						<div class="header-trigger-underline"></div>
-					</div>
-				</div>
-			</c:if>
-		</div>
-	</div>
-	
-	<%-- ボディ --%>
-	<div class="center">
-		<div class="fixed-container pt-5 pb-5">
-			<div class="row mt-5">
-				<div class="col">
-					<div class="d-flex justify-content-center">
-						<span class="fs24 fw500">ご協力ありがとうございました</span>
-					</div>
-				</div>
-			</div>
-			<div class="row mt-4">
-				<div class="col">
-					<div class="d-flex justify-content-center">
-						<span class="fs24">タブレットをスタッフにお渡しください</span>
-					</div>
-				</div>
-			</div>
-			<c:if test="${FNCC60Form.entryMode == 'AMBASSADOR'}">
-			<div class="row mt-5">
-				<div class="col">
-				<div class="d-flex align-items-center">
-					<button type="submit" class="btn btn-outline-primary header-btn"
-						onclick="submitAction('${pageContext.request.contextPath}/FNCC70/displaySCCC7030')">戻る</button>
-				</div>
-				</div>
-			</div>
-			</c:if>
-		</div>
-	</div>
-</form:form>
-
-
-SCSP6070jsp
-
-<%-- 完了画面 --%>
-<form:form id="SCSP3080" action="" autocomplete="off"
-	name="form" method="post" modelAttribute="FNSP30Form">
+<%-- Wi 完了画面 --%>
+<form:form id="SCSP6070" action="" autocomplete="off"
+	name="form" method="post" modelAttribute="FNSP60Form">
 	<%-- ヘッダ --%>
 	<div class="header-bar d-flex justify-content-between align-items-center">
 		<div class="d-flex align-items-center">
 			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
 				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
 		</div>
-		<c:if test="${FNSP30Form.considerFlg == '0'}">
-			<%-- 新車の場合 --%>
-			<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
-				<span class="header-trigger-label">完了</span>
-				<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
-					alt="完了" class="header-trigger-icon" />
-				<div class="header-trigger-underline"></div>
-			</div>
-			<div class="header-gray-label mr20"><span class="header-black-label">6</span>/6</div>
-		</c:if>
-		<c:if test="${FNSP30Form.considerFlg == '1'}">
-			<%-- 中古車の場合 --%>
-			<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
-				<span class="header-trigger-label">完了</span>
-				<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
-					alt="完了" class="header-trigger-icon" />
-				<div class="header-trigger-underline"></div>
-			</div>
-			<div class="header-gray-label mr20"><span class="header-black-label">6</span>/6</div>
-		</c:if>
-		<c:if test="${FNSP30Form.considerFlg == '2'}">
-			<%-- サービスの場合 --%>
-			<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
-				<span class="header-trigger-label">完了</span>
-				<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
-					alt="完了" class="header-trigger-icon" />
-				<div class="header-trigger-underline"></div>
-			</div>
-			<div class="header-gray-label mr20"><span class="header-black-label">3</span>/3</div>
-		</c:if>
+		<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+			<span class="header-trigger-label">完了</span>
+			<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+				alt="完了" class="header-trigger-icon" />
+			<div class="header-trigger-underline"></div>
+		</div>
+		<div class="header-gray-label mr20"><span class="header-black-label">5</span>/5</div>
 	</div>
 	<%-- ボディ --%>
 	<div class="center">
@@ -111,6 +25,3 @@ SCSP6070jsp
 		</div>
 	</div>
 </form:form>
-
-
-
