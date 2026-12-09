@@ -1,229 +1,85 @@
-<%-- Wi ご確認画面 --%>
-<form:form id="SCSP6060"
-	action="${pageContext.request.contextPath}/FNSP60/displaySCSP6070"
-	autocomplete="off" name="form" method="post" modelAttribute="FNSP60Form">
-	<%-- ヘッダ --%>
-	<div class="header-bar d-flex justify-content-between align-items-center">
-		<div class="d-flex align-items-center">
-			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
-				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
-		</div>
-		<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
-			<span class="header-trigger-label">ご確認</span>
-			<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
-				alt="ご確認" class="header-trigger-icon" />
-			<div class="header-trigger-underline"></div>
-		</div>
-		<div class="header-gray-label mr20"><span class="header-black-label">4</span>/5</div>
-	</div>
-	<%-- ボディ --%>
-	<div class="center">
-		<div class="container-fluid">
-			<div class="row mt40">
-				<div class="col">
-					<p class="fs20 lh24">以下の入力内容をご確認のうえ、送信ボタンを押してください</p>
-				</div>
-			</div>
-			<%-- ご来店きっかけ --%>
-			<div class="row mt24">
-				<div class="col d-flex align-items-center justify-content-between">
-					<span class="fs18">ご来店きっかけ</span>
-					<input type="button" id="raiten-trigger-btn"
-						value="編集" class="btn btn-custom-white edit-btn"
-						data-url="${pageContext.request.contextPath}/FNSP60/displaySCSP6030">
-				</div>
-			</div>
-			<div class="row mt16">
-				<div class="col">
-					<div class="d-flex flex-column fs15 gap12">
-						<c:forEach var="raitenkikkake" items="${wiKakunin.raitenkikkakeList}">
-							<p class="my-0">${raitenkikkake.wiraitenkikkakelabel}</p>
-						</c:forEach>
-					</div>
-				</div>
-			</div>
-			<div class="custom-border-line mt24"></div>
-			<div class="row mt16 fs15">
-				<div class="col d-flex flex-column gap12">
-					<span class="dgray">ご来店回数</span>
-					<span>${wiKakunin.details.raitencountname}</span>
-					<span class="dgray mt4">日産車をご所有</span>
-					<span>${wiKakunin.details.wiundeliveredname}</span>
-					<span class="dgray mt4">お付き合いのある店舗</span>
-					<span>${wiKakunin.details.relationtenponame}</span>
-				</div>
-			</div>
-			<div class="custom-border-line mt24"></div>
-			<%-- ご希望車種 --%>
-			<div class="row mt24">
-				<div class="col d-flex align-items-center justify-content-between">
-					<span class="fs18">ご希望車種</span>
-					<input type="button" id="existing-car-btn"
-						value="編集" class="btn btn-custom-white edit-btn"
-						data-url="${pageContext.request.contextPath}/FNSP60/displaySCSP6040">
-				</div>
-			</div>
-			<div class="row mt16 fs15">
-				<div class="col d-flex flex-column gap12">
-					<span class="dgray">ご購入予定</span>
-					<span>${wiKakunin.details.purchaseplandatename}</span>
-				</div>
-			</div>
-			<c:forEach var="syasyu" items="${wiKakunin.syasyuList}" varStatus="status">
-				<div class="row mt24 fs16 lh18">
-					<div class="col">
-						<span>${status.count}台目</span>
-					</div>
-				</div>
-				<div class="row mt12">
-					<div class="col">
-						<div class="car-img">
-							<c:if test="${!empty syasyu}">
-								<img src="/images/carImages/${syasyu.wisyasyu}.gif"
-									alt="${syasyu.wisyasyulabel}">
-							</c:if>
-						</div>
-					</div>
-				</div>
-				<div class="row mt12 fs15">
-					<div class="col-4">
-						<span class="dgray">カテゴリ</span>
-					</div>
-					<div class="col-8">
-						<span>${syasyu.categoryname}</span>
-					</div>
-				</div>
-				<div class="row mt12 fs15">
-					<div class="col-4">
-						<span class="dgray">車名</span>
-					</div>
-					<div class="col-8">
-						<span>${syasyu.wisyasyulabel}</span>
-					</div>
-				</div>
-				<div class="custom-border-line mt24"></div>
-			</c:forEach>
-			<%-- お客さま情報 --%>
-			<div class="row mt24">
-				<div class="col d-flex align-items-center justify-content-between">
-					<span class="fs18">お客さま情報</span>
-					<input type="button" id="customer-edit-btn"
-						value="編集" class="btn btn-custom-white edit-btn"
-						data-url="${pageContext.request.contextPath}/FNSP60/displaySCSP6050">
-				</div>
-			</div>
-			<div class="row mt16 fs15">
-				<div class="col d-flex flex-column gap12">
-					<span class="dgray">お名前</span>
-					<span>${wiKakunin.details.lastname}&#x3000;${wiKakunin.details.firstname}</span>
-					<span class="dgray mt4">フリガナ</span>
-					<span>${wiKakunin.details.lastnamekana}&#x3000;${wiKakunin.details.firstnamekana}</span>
-				</div>
-			</div>
-			<div class="custom-border-line mt24"></div>
-			<div class="row mt16 fs15">
-				<div class="col d-flex flex-column gap12">
-					<span class="dgray">生年月日</span>
-					<span>${wiKakunin.details.birthdaystr}</span>
-				</div>
-			</div>
-			<div class="custom-border-line mt24"></div>
-			<div class="row mt16 fs15">
-				<div class="col d-flex flex-column gap12">
-					<span class="dgray">性別</span>
-					<span>${wiKakunin.details.sexname}</span>
-				</div>
-			</div>
-			<div class="custom-border-line mt24"></div>
-			<div class="row mt16 fs15">
-				<div class="col d-flex flex-column gap12">
-					<span class="dgray">郵便番号</span>
-					<span>${wiKakunin.details.postalcd.substring(0,3)}-${wiKakunin.details.postalcd.substring(3,7)}</span>
-					<span class="dgray mt4">住所</span>
-					<span>${f:h(wiKakunin.details.address1)}${f:h(wiKakunin.details.address2)}${f:h(wiKakunin.details.address3)}</span>
-				</div>
-			</div>
-			<div class="custom-border-line mt24"></div>
-			<div class="row mt16 fs15">
-				<div class="col d-flex flex-column gap12">
-					<span class="dgray">メールアドレス</span>
-					<span>${wiKakunin.details.mailaddress}</span>
-				</div>
-			</div>
-			<div class="custom-border-line mt24"></div>
-			<div class="row mt16 fs15">
-				<div class="col d-flex flex-column gap12">
-					<span class="dgray">電話番号</span>
-					<c:if test="${not empty wiKakunin.details.celnumber}">
-						<div class="row">
-							<div class="col-3">
-								<span class="dgray">携帯</span>
-							</div>
-							<div class="col-9">
-								<span>${wiKakunin.details.celnumber}</span>
-							</div>
-						</div>
-					</c:if>
-					<c:if test="${not empty wiKakunin.details.telnumber}">
-						<div class="row">
-							<div class="col-3">
-								<span class="dgray">自宅</span>
-							</div>
-							<div class="col-9">
-								<span>${wiKakunin.details.telnumber}</span>
-							</div>
-						</div>
-					</c:if>
-				</div>
-			</div>
-			<div class="custom-border-line mt24"></div>
-			<%-- ボタン --%>
-			<div class="row mt60 mb120">
-				<div class="col">
-					<div class="d-flex gap16">
-						<input type="button" id="backBtn" value="戻る" class="btn btn-custom-white" />
-						<input type="button" id="sendBtn" value="送信" class="btn btn-custom-red"/>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-</form:form>
-<%-- 送信してよろしいですかモーダル --%>
-<div class="modal fade" id="sendModal" tabindex="-1">
-	<div class="modal-dialog send-modal-dialog modal-dialog-centered">
-		<div class="modal-content text-center">
-			<button type="button" class="btn-close custom-close-btn"
-				data-bs-dismiss="modal" aria-label="閉じる"></button>
-			<div id="sendModalBody" class="modal-body">
-				<div class="container-fluid">
-					<div class="row mt24">
-						<div class="col d-flex justify-content-center">
-							<div class="fs16 lh20 fw400">アンケート情報を<br>送信してよろしいですか？</div>
-						</div>
-					</div>
-					<div class="row mt24 mb24">
-						<div class="col d-flex flex-column align-items-center justify-content-center gap24">
-							<button type="button" class="btn btn-custom-red" id="submitSendButton">送信</button>
-							<button type="button" class="btn btn-custom-white" id="closeButton" data-bs-dismiss="modal">いいえ</button>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
-</div>
-<%-- お待ちくださいモーダル --%>
-<div class="modal" id="waitModal" tabindex="-1" aria-hidden="true">
-	<div class="modal-dialog wait-modal-dialog modal-dialog-centered">
-		<div class="modal-content text-center">
-			<div class="modal-body">
-				<div class="d-flex flex-column align-items-center mt24 mb24">
-					<img src="${pageContext.request.contextPath}/resources/app/images/wait.gif"
-						alt="wait" width="60" height="60">
-					<div class="fs18 fw400 mt24">しばらくお待ちください</div>
-				</div>
-			</div>
-		</div>
-	</div>
-</div>
+// walk-in ご確認画面 (スマートフォン版)
+
+$(function() {
+
+	// submitボタン2度押し防止フラグ
+	var isSubmitProcess = false;
+
+	// 送信先(確定)
+	var sendAction = appContextPath + '/FNSP60/displaySCSP6070';
+
+	$(window).on('pageshow', function(event) {
+		// bfcacheから復元された場合（ヒストリバックで戻った場合）
+		if (event.originalEvent && event.originalEvent.persisted) {
+			if (document.activeElement && document.activeElement !== document.body) {
+				document.activeElement.blur(); // 現在フォーカスされている要素からフォーカスを外す
+			}
+			// submitボタン2度押し防止フラグ解除(ヒストリバックの場合はtrueのままなので)
+			isSubmitProcess = false;
+			// formのactionを戻す
+			$('form').attr('action', sendAction);
+		}
+	});
+
+	// 編集ボタンが押された (遷移先は data-url に定義)
+	$('.edit-btn').on('click', function() {
+		// 処理中の場合は終了
+		if (isSubmitProcess) return false;
+		isSubmitProcess = true;
+		// 遷移先を変更
+		$('form').attr('action', $(this).data('url'));
+		$('form').submit();
+	});
+
+	// 戻るボタンが押された
+	$('#backBtn').on('click', function() {
+		// 処理中の場合は終了
+		if (isSubmitProcess) return false;
+		isSubmitProcess = true;
+		// 遷移先を変更
+		$('form').attr('action', appContextPath + '/FNSP60/displaySCSP6050');
+		$('form').submit();
+	});
+
+	// 送信してもよろしいでしょうかダイアログが表示されたらいいえボタンにフォーカスする
+	$('#sendModal').on('shown.bs.modal', function() {
+		$('#closeButton').trigger('focus');
+	});
+
+	///////////////////////////////////////////////
+	// 送信ボタン （メイン）
+	///////////////////////////////////////////////
+
+	$('#sendBtn').on('click', function() {
+		// 送信してもよろしいですかモーダルを表示
+		$('#sendModal').modal('show');
+	});
+
+	///////////////////////////////////////////////
+	// 送信ボタン （ダイアログ）
+	///////////////////////////////////////////////
+
+	$('#submitSendButton').on('click', function() {
+
+		// 処理中の場合は終了
+		if (isSubmitProcess) return false;
+		isSubmitProcess = true;
+
+		// 送信してもよろしいですかモーダルを消す
+		$('#sendModal').modal('hide');
+
+		// 送信しばらくお待ちくださいモーダルを生成して表示
+		let waitModal = new bootstrap.Modal('#waitModal', {
+			backdrop: 'static',
+			keyboard: false,
+			focus: false
+		});
+		waitModal.show();
+
+		// 遷移先を完了画面にして submit
+		$('form').attr('action', sendAction);
+		$('form').submit();
+
+	});
+
+});
