@@ -1,117 +1,116 @@
-/* 編集ボタン */
-#raiten-trigger-btn,
-#existing-car-btn {
-	width: 89px;
-	height: 34px;
-	font-size: 14px;
-	line-height: 14px;
-	font-weight: 500;
-}
+SCCC6070jsp:
+<%-- walk-in 完了画面 --%>
+<form:form id="SCCC6070" action="" autocomplete="off"
+	name="form" method="post" modelAttribute="FNCC60Form">
+	<%-- ヘッダ 通常--%>
+	<div id="nh">
+		<div class="header-bar d-flex justify-content-between align-items-center">
+			<div class="d-flex align-items-center">
+				<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
+					alt="Nissan_2020_logo" class="header-icon" />
+			</div>
+			<c:if test="${FNCC60Form.considerFlg == '0'}">
+				<div class="d-flex justify-content-around flex-grow-1">
+					<%-- 新車の場合 --%>
+					<span class="header-gray-label">ご来店きっかけ</span>
+					<span class="header-gray-label">おクルマ情報</span>
+					<span class="header-gray-label">お客さま情報</span>
+					<span class="header-gray-label">ご確認</span>
+					<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+						<span class="header-trigger-label">完了</span>
+						<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+							alt="完了" class="header-trigger-icon" />
+						<div class="header-trigger-underline"></div>
+					</div>
+				</div>
+			</c:if>
+		</div>
+	</div>
+	
+	<%-- ボディ --%>
+	<div class="center">
+		<div class="fixed-container pt-5 pb-5">
+			<div class="row mt-5">
+				<div class="col">
+					<div class="d-flex justify-content-center">
+						<span class="fs24 fw500">ご協力ありがとうございました</span>
+					</div>
+				</div>
+			</div>
+			<div class="row mt-4">
+				<div class="col">
+					<div class="d-flex justify-content-center">
+						<span class="fs24">タブレットをスタッフにお渡しください</span>
+					</div>
+				</div>
+			</div>
+			<c:if test="${FNCC60Form.entryMode == 'AMBASSADOR'}">
+			<div class="row mt-5">
+				<div class="col">
+				<div class="d-flex align-items-center">
+					<button type="submit" class="btn btn-outline-primary header-btn"
+						onclick="submitAction('${pageContext.request.contextPath}/FNCC70/displaySCCC7030')">戻る</button>
+				</div>
+				</div>
+			</div>
+			</c:if>
+		</div>
+	</div>
+</form:form>
 
-.custom-border-line {
-	width: 100%;
-	height: 1px;
-	background-color: #CCCCCC;
-}
 
-.car-img {
-	position: relative;
-	display: inline-block;
-}
+SCSP6070jsp
 
-/* 画像自体（必要に応じてサイズ調整） */
-.car-img img {
-	display: block;
-	width: 280px;
-	height: auto;
-	object-fit: cover;
-	/* 画像のドラッグ禁止 */
-	-webkit-user-drag: none;
-	/* Chrome, Safari, Edge */
-	-khtml-user-drag: none;
-	/* 古いKonqueror */
-	-moz-user-drag: none;
-	/* Firefox（非標準） */
-	-o-user-drag: none;
-	/* Opera（旧） */
-	-webkit-user-select: none;
-	-moz-user-select: none;
-	-ms-user-select: none;
-	user-select: none;
-}
+<%-- 完了画面 --%>
+<form:form id="SCSP3080" action="" autocomplete="off"
+	name="form" method="post" modelAttribute="FNSP30Form">
+	<%-- ヘッダ --%>
+	<div class="header-bar d-flex justify-content-between align-items-center">
+		<div class="d-flex align-items-center">
+			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
+				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
+		</div>
+		<c:if test="${FNSP30Form.considerFlg == '0'}">
+			<%-- 新車の場合 --%>
+			<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+				<span class="header-trigger-label">完了</span>
+				<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+					alt="完了" class="header-trigger-icon" />
+				<div class="header-trigger-underline"></div>
+			</div>
+			<div class="header-gray-label mr20"><span class="header-black-label">6</span>/6</div>
+		</c:if>
+		<c:if test="${FNSP30Form.considerFlg == '1'}">
+			<%-- 中古車の場合 --%>
+			<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+				<span class="header-trigger-label">完了</span>
+				<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+					alt="完了" class="header-trigger-icon" />
+				<div class="header-trigger-underline"></div>
+			</div>
+			<div class="header-gray-label mr20"><span class="header-black-label">6</span>/6</div>
+		</c:if>
+		<c:if test="${FNSP30Form.considerFlg == '2'}">
+			<%-- サービスの場合 --%>
+			<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+				<span class="header-trigger-label">完了</span>
+				<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+					alt="完了" class="header-trigger-icon" />
+				<div class="header-trigger-underline"></div>
+			</div>
+			<div class="header-gray-label mr20"><span class="header-black-label">3</span>/3</div>
+		</c:if>
+	</div>
+	<%-- ボディ --%>
+	<div class="center">
+		<div class="container-fluid text-center">
+			<div class="d-flex flex-column justify-content-center align-items-center thanks-box">
+				<span class="fs18 lh24 fw500">ご協力ありがとうございました</span>
+				<span class="fs16 lh20 fw300 mt24">このままブラウザを<span class="pbr"><br></span>閉じてスタッフにお伝えください。</span>
+			</div>
+		</div>
+	</div>
+</form:form>
 
-.btn.btn-custom-red {
-	font-size: 18px;
-	font-weight: 500;
-	width: 200px;
-	height: 48px;
-}
 
-.btn.btn-custom-white {
-	font-size: 18px;
-	font-weight: 500;
-	width: 97px;
-	height: 48px;
-}
 
-#submitSendButton, #closeButton {
-	width: 130px;
-	height: 48px;
-}
-
-#sendModalBody {
-	margin: 24px 8px 24px 8px !important;
-	padding: 0px !important;
-}
-
-.send-modal-dialog {
-	width: 280px;
-	margin-left: auto;
-	margin-right: auto;
-}
-
-#sendModalMessage {
-	font-size: 16px;
-	line-height: 20px;
-	font-weight: 400;
-}
-
-.btn-close:focus {
-	box-shadow: none;
-	outline: none;
-}
-
-.custom-close-btn {
-	position: absolute;
-	top: 16px;
-	right: 16px;
-	width: 16px;
-	height: 16px;
-	padding: 0;
-}
-
-.custom-close-btn:focus,
-.custom-close-btn:active,
-.custom-close-btn:hover {
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-/* ===== 以下 6060 追加分 ===== */
-
-/* 編集ボタン (.btn-custom-white の幅 97px より優先) */
-.btn.btn-custom-white.edit-btn {
-	width: 89px;
-	height: 34px;
-	font-size: 14px;
-	line-height: 14px;
-	font-weight: 500;
-}
-
-/* お待ちくださいモーダル */
-.wait-modal-dialog {
-	width: 280px;
-	max-width: 90vw;
-	margin-left: auto;
-	margin-right: auto;
-}
