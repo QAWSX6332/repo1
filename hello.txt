@@ -1,14 +1,8 @@
-// 性別が未選択の場合は「無回答」を選択状態にして送信する
-if ($('.sex-radio:checked').length === 0) {
-	$('.sex-box').filter(function() {
-		return $.trim($(this).find('.form-check-label').text()) === '無回答';
-	}).trigger('click');
-}
+<c:if test="${not empty wiKakunin.details.relationtenponame}">
+	<span class="dgray mt4">お付き合いのある店舗</span>
+	<span>${wiKakunin.details.relationtenponame}</span>
+</c:if>
 
 
-// 来店回数が未選択の場合は「無回答」を選択状態にする
-if ($('input[name="nowSelectedRaitencountkbn_radio"]:checked').length === 0) {
-	$('input[name="nowSelectedRaitencountkbn_radio"]').filter(function () {
-		return $.trim($(this).next('label').text()) === '無回答';
-	}).prop('checked', true).trigger('change');
-}
+
+<span>${empty wiKakunin.details.sexname ? '無回答' : wiKakunin.details.sexname}</span>
