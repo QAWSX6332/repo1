@@ -1,4 +1,14 @@
-// 戻る時などに、選択済みラジオの枠へ selected クラスを付与
-$('input[type="radio"]:checked').each(function () {
-	$(this).closest('div[class*="-box"]').addClass('selected');
-});
+// 性別が未選択の場合は「無回答」を選択状態にして送信する
+if ($('.sex-radio:checked').length === 0) {
+	$('.sex-box').filter(function() {
+		return $.trim($(this).find('.form-check-label').text()) === '無回答';
+	}).trigger('click');
+}
+
+
+// 来店回数が未選択の場合は「無回答」を選択状態にする
+if ($('input[name="nowSelectedRaitencountkbn_radio"]:checked').length === 0) {
+	$('input[name="nowSelectedRaitencountkbn_radio"]').filter(function () {
+		return $.trim($(this).next('label').text()) === '無回答';
+	}).prop('checked', true).trigger('change');
+}
