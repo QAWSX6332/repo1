@@ -1,3 +1,4 @@
-<c:if test="${not empty wiKakunin.details.celnumber and wiKakunin.details.celnumber.trim() != ''}">
-
-<c:if test="${not empty wiKakunin.details.telnumber and wiKakunin.details.telnumber.trim() != ''}">
+[...document.querySelectorAll('.custom-border-line')].map(e => {
+  const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+  return [r.top.toFixed(2), r.left.toFixed(2), r.width.toFixed(2), r.height, c.borderTopWidth, c.backgroundColor].join(' | ');
+}).join('\n')
