@@ -1,1 +1,4 @@
-$('.purchaseplandatekbn-radio:checked').closest('.purchaseplandatekbn-box').addClass('selected');
+// 戻る時などに、選択済みラジオの枠へ selected クラスを付与
+$('input[type="radio"]:checked').each(function () {
+	$(this).closest('div[class*="-box"]').addClass('selected');
+});
