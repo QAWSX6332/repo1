@@ -1,8 +1,3 @@
-<c:if test="${not empty wiKakunin.details.relationtenponame}">
-	<span class="dgray mt4">お付き合いのある店舗</span>
-	<span>${wiKakunin.details.relationtenponame}</span>
-</c:if>
+<c:if test="${not empty wiKakunin.details.celnumber and wiKakunin.details.celnumber.trim() != ''}">
 
-
-
-<span>${empty wiKakunin.details.sexname ? '無回答' : wiKakunin.details.sexname}</span>
+<c:if test="${not empty wiKakunin.details.telnumber and wiKakunin.details.telnumber.trim() != ''}">
