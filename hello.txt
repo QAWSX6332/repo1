@@ -1,8 +1,464 @@
-// 3. 店舗コード
-// 送客連携（連携種別=1）の場合は送客店舗コード、それ以外はWIアンケートの店舗コード
-String storeCode = qu.getTenpocd();
-if ("1".equals(qu.getWirenkeitype())
-		&& qu.getSoukyakutenpocd() != null && !qu.getSoukyakutenpocd().isEmpty()) {
-	storeCode = qu.getSoukyakutenpocd();
+<%-- walk-in ご確認画面 --%>
+<form:form id="SCCC3070"
+	action="${pageContext.request.contextPath}/FNCC60/displaySCCC6070"
+	autocomplete="off" name="form" method="post" modelAttribute="FNCC60Form">
+	<%-- ヘッダ --%>
+	<div class="header-bar d-flex justify-content-between align-items-center">
+		<div class="d-flex align-items-center">
+			<img src="${pageContext.request.contextPath}/resources/app/images/Nissan_2020_logo 1.png"
+				alt="Nissan_2020_logo" class="header-icon" id="header-icon" />
+		</div>
+		<c:if test="${FNCC60Form.considerFlg == '0'}">
+			<div class="d-flex justify-content-around flex-grow-1">
+				<%-- 新車の場合 --%>
+				<span class="header-gray-label">ご来店きっかけ</span>
+				<span class="header-gray-label">ご希望車種</span>
+				<span class="header-gray-label">お客さま情報</span>
+				<div class="header-trigger-container d-flex flex-column align-items-center position-relative">
+					<span class="header-trigger-label">ご確認</span>
+					<img src="${pageContext.request.contextPath}/resources/app/images/newcar.svg"
+						alt="ご来店きっかけ" class="header-trigger-icon" />
+					<div class="header-trigger-underline"></div>
+				</div>
+				<span class="header-gray-label">完了</span>
+			</div>
+		</c:if>
+	</div>
+	<%-- ボディ --%>
+	<div class="center">
+		<div class="fixed-container pt-5 pb-5">
+			<div class="row mb-1">
+				<div class="col">
+					<div class="d-flex align-items-center">
+						<p class="fs20 lh24">以下の入力内容をご確認のうえ、送信ボタンを押してください</p>
+					</div>
+				</div>
+			</div>
+			
+			<c:if test="${FNCC60Form.considerFlg == '0'}">
+			
+				<div class="row mt-5">
+				
+					<div class="col-3">
+						<div class="d-flex flex-column">
+							<span class="fs18">ご来店きっかけ</span>
+							<input type="submit" id="raiten-trigger-btn"
+								value="編集" class="btn btn-custom-white mt-3 mb-4"
+								onclick="submitAction('${pageContext.request.contextPath}/FNCC60/displaySCCC6030')">
+						</div>
+					</div>
+					
+					<div class="col-9">
+						<c:if test="${not empty wiKakunin.raitenkikkakeList}">
+							<div class="row">
+								<div class="col">
+
+									<div class="d-flex flex-column fs16">
+										<c:forEach var="raitenkikkake"
+											items="${wiKakunin.raitenkikkakeList}">
+											<p>${raitenkikkake.wiraitenkikkakelabel}</p>
+										</c:forEach>
+									</div>
+
+								</div>
+
+							</div>
+
+							<div class="row my-4">
+								<div class="col">
+									<div class="custom-border-line"></div>
+								</div>
+							</div>
+						</c:if>
+						<div class="row">
+							<div class="col-5">
+								<span class="fs16 dgray">ご来店回数</span>
+							</div>
+							<div class="col-7">
+								<span class="fs16">${wiKakunin.details.raitencountname}</span>
+							</div>
+						</div>
+					
+						<div class="row">
+							<div class="col-5">
+								<span class="fs16 dgray">日産車をご所有</span>
+							</div>
+							<div class="col-7">
+								<span class="fs16">${wiKakunin.details.wiundeliveredname}</span>
+							</div>
+						</div>
+						<c:if test="${not empty wiKakunin.details.relationtenponame}">
+							<div class="row">
+								<div class="col-5">
+									<span class="fs16 dgray">お付き合いのある店舗</span>
+								</div>
+								<div class="col-7">
+									<span class="fs16">${wiKakunin.details.relationtenponame}</span>
+								</div>
+							</div>
+						</c:if>
+
+					</div>
+					
+				</div>
+			
+				<div class="row my-4">
+					<div class="col-12">
+						<div class="custom-border-line"></div>
+					</div>
+				</div>
+				
+			</c:if>
+			
+			<c:if test="${FNCC60Form.considerFlg == '0'}">
+				<%-- ご希望車種 (新車の場合) --%>
+				<div class="row mt-4">
+					<div class="col-3">
+						<div class="d-flex flex-column">
+							<span class="fs18">ご希望車種</span>
+							<input type="submit" id="existing-car-btn"
+								value="編集" class="btn btn-custom-white mt-3 mb-4"
+								onclick="submitAction('${pageContext.request.contextPath}/FNCC60/displaySCCC6040')">
+						</div>
+					</div>
+					<div class="col-9">
+					
+						<div class="row">
+							<div class="col-4">
+								<span class="fs16 dgray">ご購入予定</span>
+							</div>
+							<div class="col-8">
+								<span class="fs16">${wiKakunin.details.purchaseplandatename}</span>
+							</div>
+						</div>
+					
+						<div class="row my-4">
+							<div class="col">
+								<div class="custom-border-line"></div>
+							</div>
+						</div>
+
+						<c:forEach var="syasyu" items="${wiKakunin.syasyuList}" varStatus="status">
+					
+							<div class="row">
+								<div class="col-2">
+									<span class="fs16">${status.count}台目</span>
+								</div>
+								<div class="col-3">
+									<div class="car-img">
+										<c:if test="${!empty syasyu}">
+											<img src="/images/carImages/${syasyu.wisyasyu}.gif"
+												alt="${syasyu.wisyasyulabel}">
+										</c:if>
+									</div>
+								</div>
+								<div class="col-7">
+									<div class="row">
+										<div class="col-5">
+											<span class="fs16 dgray">カテゴリ</span>
+										</div>
+										<div class="col-7">
+											<span class="fs16">${syasyu.categoryname}</span>
+										</div>
+									</div>
+									<div class="row">
+										<div class="col-5">
+											<span class="fs16 dgray">車名</span>
+										</div>
+										<div class="col-7">
+											<span class="fs16">${syasyu.wisyasyulabel}</span>
+										</div>
+									</div>
+								</div>
+							</div>
+	
+							<c:if test="${status.last == false}">
+								<div class="row my-4">
+									<div class="col-12">
+										<div class="custom-border-line"></div>
+									</div>
+								</div>
+							</c:if>
+						
+						</c:forEach>
+						
+					</div>
+
+					<div class="row my-4">
+						<div class="col-12">
+							<div class="custom-border-line"></div>
+						</div>
+					</div>
+					
+				</div>
+			</c:if>
+
+			<div class="row mt-4">
+				<div class="col-3">
+					<div class="d-flex flex-column">
+						<span class="fs18">お客さま情報</span>
+						<input type="submit" id="existing-car-btn"
+							value="編集" class="btn btn-custom-white mt-3 mb-4"
+							onclick="submitAction('${pageContext.request.contextPath}/FNCC60/displaySCCC6050')">
+					</div>
+				</div>
+				<div class="col-9">
+					<div class="row">
+						<div class="col-4">
+							<span class="fs16 dgray">お名前</span>
+						</div>
+						<div class="col-8">
+							<span class="fs16">${wiKakunin.details.lastname}&#x3000;${wiKakunin.details.firstname}</span>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-4">
+							<span class="fs16 dgray">フリガナ</span>
+						</div>
+						<div class="col-8">
+							<span class="fs16">${wiKakunin.details.lastnamekana}&#x3000;${wiKakunin.details.firstnamekana}</span>
+						</div>
+					</div>
+					<div class="row my-4">
+						<div class="col-12">
+							<div class="custom-border-line"></div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-4">
+							<span class="fs16 dgray">生年月日</span>
+						</div>
+						<div class="col-8">
+							<span class="fs16">${wiKakunin.details.birthdaystr}</span>
+						</div>
+					</div>
+					<div class="row my-4">
+						<div class="col-12">
+							<div class="custom-border-line"></div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-4">
+							<span class="fs16 dgray">性別</span>
+						</div>
+						<div class="col-8">
+							<span class="fs16">${wiKakunin.details.sexname}</span>
+						</div>
+					</div>
+					<div class="row my-4">
+						<div class="col-12">
+							<div class="custom-border-line"></div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-4">
+							<span class="fs16 dgray">郵便番号</span>
+						</div>
+						<div class="col-8">
+							<span class="fs16">${wiKakunin.details.postalcd.substring(0,3)}-${wiKakunin.details.postalcd.substring(3,7)}</span>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-4">
+							<span class="fs16 dgray">住所</span>
+						</div>
+						<div class="col-8">
+							<span class="fs16">${f:h(wiKakunin.details.address1)}${f:h(wiKakunin.details.address2)}${f:h(wiKakunin.details.address3)}</span>
+						</div>
+					</div>
+					<div class="row my-4">
+						<div class="col-12">
+							<div class="custom-border-line"></div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-4">
+							<span class="fs16 dgray">メールアドレス</span>
+						</div>
+						<div class="col-8">
+							<span class="fs16">${wiKakunin.details.mailaddress}</span>
+						</div>
+					</div>
+					
+					<div class="row my-4">
+						<div class="col-12">
+							<div class="custom-border-line"></div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-4">
+							<span class="fs16 dgray">電話番号</span>
+						</div>
+						<div class="col-8">
+							<c:if test="${not empty wiKakunin.details.celnumber}">
+								<div class="row">
+									<div class="col-3">
+										<span class="fs16 dgray">携帯</span>
+									</div>
+									<div class="col-9">
+										<span class="fs16">${wiKakunin.details.celnumber}</span>
+									</div>
+								</div>
+							</c:if>
+							<c:if test="${not empty wiKakunin.details.telnumber}">
+								<div class="row">
+									<div class="col-3">
+										<span class="fs16 dgray">自宅</span>
+									</div>
+									<div class="col-9">
+										<span class="fs16">${wiKakunin.details.telnumber}</span>
+									</div>
+								</div>
+							</c:if>
+						</div>
+					</div>
+				</div>
+				<div class="row my-4">
+					<div class="col-12">
+						<div class="custom-border-line"></div>
+					</div>
+				</div>
+				<div class="row mt-5 mb-3">
+					<div class="col">
+						<div class="d-flex gap-3">
+							<input type="submit" id="backBtn" value="戻る" class="btn btn-custom-white" />
+							<input type="button" id="sendBtn" value="送信" class="btn btn-custom-red" />
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</form:form>
+<%-- 送信してよろしいですかモーダル --%>
+<div class="modal" id="sendModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered" style="max-width: fit-content;">
+		<div class="modal-content text-center">
+			<div class="d-flex justify-content-end">
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+			</div>
+			<div id="sendModalBody" class="modal-body">
+				<div class="container-fluid">
+					<div class="row">
+						<div class="col d-flex justify-content-center">
+							<div id="sendModalMessage" class="modal-message">アンケート情報を送信してよろしいですか？</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col d-flex justify-content-center gap-3">
+							<button type="submit" class="btn btn-custom-red" id="submitSendButton">送信</button>
+							<button type="button" class="btn btn-custom-white" id="closeButton" data-bs-dismiss="modal">いいえ</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+<%-- お待ちくださいモーダル --%>
+<div class="modal" id="waitModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered" style="max-width: fit-content;">
+		<div class="modal-content text-center">
+			<div id="waitModalBody" class="modal-body">
+				<div class="d-flex flex-column align-items-center">
+					<img src="${pageContext.request.contextPath}/resources/app/images/wait.gif"
+						alt="wait" width="60" height="60">
+					<div id="waitModalMessage" class="modal-message">しばらくお待ちください</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+/* 編集ボタン */
+#raiten-trigger-btn,
+#existing-car-btn {
+	width: 89px;
+	height: 34px;
+	font-size: 14px;
+	line-height: 14px;
+	font-weight: 500;
 }
-sb.append("\"storeCodeJ\":\"" + storeCode + "\",");
+
+.custom-border-line {
+	width: 100%;
+	height: 1px;
+	background-color: #CCCCCC;
+}
+
+.car-img {
+	position: relative;
+	display: inline-block;
+}
+
+/* 画像自体（必要に応じてサイズ調整） */
+.car-img img {
+	display: block;
+	width: 100px;
+	height: auto;
+	object-fit: cover;
+	/* 画像のドラッグ禁止 */
+	-webkit-user-drag: none;
+	/* Chrome, Safari, Edge */
+	-khtml-user-drag: none;
+	/* 古いKonqueror */
+	-moz-user-drag: none;
+	/* Firefox（非標準） */
+	-o-user-drag: none;
+	/* Opera（旧） */
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+}
+
+.btn.btn-custom-red {
+	font-size: 18px;
+	font-weight: 500;
+	width: 200px;
+	height: 48px;
+}
+
+.btn.btn-custom-white {
+	font-size: 18px;
+	font-weight: 500;
+	width: 97px;
+	height: 48px;
+}
+
+#submitSendButton, #closeButton {
+	width: 130px;
+	height: 48px;
+}
+
+#sendModalBody {
+	margin: -8px 24px 24px 24px !important;
+}
+
+.btn-close {
+	margin: 1em 1em;
+}
+
+#sendModalMessage {
+	margin-bottom: 2.5rem !important;
+	font-size: 20px;
+	line-height: 20px;
+	font-weight: 400;
+}
+
+.btn-close:focus {
+	box-shadow: none;
+	outline: none;
+}
+
+/* モーダルのメッセージのスタイル */
+#waitModalMessage {
+  font-size: 20px;
+  line-height: 20px;
+  font-weight: 400;
+  margin-top: 20px;
+}
+
+
+
+
