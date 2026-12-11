@@ -1,4 +1,8 @@
-[...document.querySelectorAll('.custom-border-line')].map(e => {
-  const r = e.getBoundingClientRect(), c = getComputedStyle(e);
-  return [r.top.toFixed(2), r.left.toFixed(2), r.width.toFixed(2), r.height, c.borderTopWidth, c.backgroundColor].join(' | ');
-}).join('\n')
+// 3. 店舗コード
+// 送客連携（連携種別=1）の場合は送客店舗コード、それ以外はWIアンケートの店舗コード
+String storeCode = qu.getTenpocd();
+if ("1".equals(qu.getWirenkeitype())
+		&& qu.getSoukyakutenpocd() != null && !qu.getSoukyakutenpocd().isEmpty()) {
+	storeCode = qu.getSoukyakutenpocd();
+}
+sb.append("\"storeCodeJ\":\"" + storeCode + "\",");
