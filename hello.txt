@@ -1,15 +1,3 @@
-.btn.btn-custom-black {
-	font-size: 16px;
-	line-height: 18px;
-	font-weight: 500;
-	width: 88px;
-	height: 48px;
-}
-
-.btn.btn-custom-white {
-	font-size: 16px;
-	line-height: 18px;
-	font-weight: 500;
-	width: 88px;
-	height: 48px;
-}
+FNSP60Controller#displaySCSP6030 が、フォームにWIアンケートコード（wiqucd）が設定済みかを判定せずに、呼ばれるたびに createNewQuestionnaire を実行していた。
+「戻る」の遷移先が displaySCSP6030 のため、押下のたびに新規作成されていた。
+（iPad版 FNCC60Controller#displaySCCC6030 には既存判定あり）
